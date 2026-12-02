@@ -211,6 +211,7 @@ function EntryForm() {
             {!f.useLink
               ? <VideoPicker kind="entry" caption={`${config.drop} entry`} niches={f.niches} onReady={(v) => set("showcase_video_id", v.id)} />
               : <input type="url" placeholder="https://" value={f.showcase_url} onChange={(e) => set("showcase_url", e.target.value)} aria-label="Entry video link" />}
+            {f.useLink && <small className="muted">TikTok, Instagram, YouTube or Google Drive. For Google Drive, set sharing to <b>Anyone with the link</b> so we can watch it.</small>}
             <button type="button" className="link-btn" onClick={() => set("useLink", !f.useLink)}>{f.useLink ? "Upload a file instead" : "Paste a TikTok, Instagram or YouTube link instead"}</button>
           </Field>
           <Field label="The idea behind it" id="esn" optional><textarea id="esn" rows={2} value={f.showcase_note} onChange={(e) => set("showcase_note", e.target.value)} /></Field>
