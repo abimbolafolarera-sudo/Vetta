@@ -24,7 +24,7 @@ export default function Learn() {
         <p className="lede">{user?.role === "creator" ? "You're not vetted yet, so Learn is locked for now." : "Learn opens when you're vetted."} It's where Vetta creators get the practical stuff: pricing, hooks, pitching, and live sessions with creators who do this for a living.</p>
         <p className="lede"><b>You can still earn while you wait.</b> Gigs marked Open to all in {EARN.name} are for every creator.</p>
         <div className="row-btns">
-          {user?.role === "creator" ? <A page="enter" className="btn btn--brand">Enter {config.drop} to get vetted</A> : !user ? <A page="signup" arg="creator" className="btn btn--brand">Join as a creator</A> : null}
+          {user?.role === "creator" ? <A page="enter" className="btn btn--brand">Enter {config.drop} to get vetted</A> : !user ? <A page="enter" className="btn btn--brand">Join as a creator</A> : null}
           <A page="earn" className="btn btn--soft">{EARN.name}</A>
         </div>
       </section>

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { A, Chips, Countdown, Field, Icon, Loading, Mark, formatDate, toast } from "../components/ui";
 import { Player } from "../components/Video";
 import { EARN, FORMATS, NICHES, TIERS, WORK_MODES, config } from "../config";
-import { myEntry, submitEntry, uploadVideo } from "../lib/api";
+import { myEntry, signUpWithEntry, submitEntry, uploadVideo } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import type { Entry, Video, WorkLink } from "../lib/types";
 import { go } from "../router";
@@ -66,7 +66,6 @@ export function Upload() {
 
 /* ---------------- enter the drop ---------------- */
 const LEVELS = ["Just starting (under 1 year)", "Growing (1 to 2 years)", "Established (2+ years)", "Full-time creator"];
-const STEPS = ["About you", "Your craft", "Your entry", "Confirm"];
 
 export function Enter() {
   const { user, loading } = useAuth();
@@ -74,17 +73,7 @@ export function Enter() {
   useEffect(() => { if (user) myEntry().then(setEntry).catch(() => setEntry(null)); else setEntry(null); }, [user?.id]);
   if (loading || (user && entry === undefined)) return <main id="main" className="page"><Loading /></main>;
 
-  if (!user) return (
-    <main id="main" className="page page--narrow">
-      <DropHero />
-      <div className="card">
-        <h2 className="h3">Create a free creator account to enter</h2>
-        <p className="muted">Your account keeps your entry, your videos and your Tasks in one place. Your profile stays private until you're vetted.</p>
-        <div className="row-btns"><A page="signup" arg="creator" className="btn btn--brand">Create creator account</A><A page="login" className="btn btn--soft">Log in</A></div>
-      </div>
-      <WhatToSubmit />
-    </main>
-  );
+  if (!user) return <EntryForm guest />;
   if (user.role !== "creator") return <Gate text={`${config.drop} is for creator accounts. Brands can browse and brief vetted creators.`} />;
   if (entry) return (
     <main id="main" className="page page--narrow">
@@ -126,28 +115,33 @@ function WhatToSubmit() {
   );
 }
 
-function EntryForm() {
+function EntryForm({ guest = false }: { guest?: boolean }) {
+  const STEPS = guest ? ["About you", "Your craft", "Your entry", "Your account"] : ["About you", "Your craft", "Your entry", "Confirm"];
   const [step, setStep] = useState(0);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [busy, setBusy] = useState(false); const [fail, setFail] = useState(""); const [done, setDone] = useState(false);
+  const [busy, setBusy] = useState(false); const [fail, setFail] = useState(""); const [done, setDone] = useState<"" | "in" | "confirm">("");
+  const [acct, setAcct] = useState({ display_name: "", email: "", password: "" });
   const [f, setF] = useState({
     country: "", city: "", region: "", work_mode: "" as "" | "remote" | "onsite" | "hybrid", tier: "" as "" | "nano" | "micro" | "mid" | "macro" | "mega", handles: "", level: "", niches: [] as string[], formats: [] as string[], brands_worked: "", best_result: "",
     showcase_video_id: null as string | null, showcase_url: "", showcase_note: "", work_links: [{ url: "", brand: "", result: "" }] as WorkLink[],
-    consent_feature: false, consent_terms: false, consent_unposted: false, useLink: false,
+    consent_feature: false, consent_terms: false, consent_unposted: false,
   });
   const set = (k: keyof typeof f, v: any) => setF((p) => ({ ...p, [k]: v }));
   const isUrl = (s: string) => /^https?:\/\/\S+\.\S+/.test(s.trim());
-  const isPrivateLink = (s: string) => /^https:\/\/([a-z0-9-]+\.)*(drive\.google\.com|docs\.google\.com|dropbox\.com|dropboxusercontent\.com|icloud\.com|1drv\.ms|onedrive\.live\.com|sharepoint\.com)\//i.test(s.trim());
+  const isDrive = (s: string) => /^https:\/\/(drive|docs)\.google\.com\/\S+/i.test(s.trim());
 
   function validate(s: number) {
     const e: Record<string, string> = {};
-    if (s === 0) { if (!f.country.trim()) e.country = "Add the country you're based in."; if (!f.city.trim()) e.city = "Add your city. Brands look for creators near them."; if (!f.work_mode) e.work_mode = "Choose how you work."; if (!f.tier) e.tier = "Choose your creator category."; if (!f.handles.trim()) e.handles = "Add at least one handle so we can see your page."; if (!f.level) e.level = "Choose the closest option."; }
-    if (s === 1) { if (!f.niches.length) e.niches = "Choose at least one niche."; if (!f.formats.length) e.formats = "Choose at least one format."; }
+    if (s === 0) { if (!f.region.trim()) e.region = "Add your state or region."; if (!f.country.trim()) e.country = "Add the country you're based in."; if (!f.city.trim()) e.city = "Add your city. Brands look for creators near them."; if (!f.work_mode) e.work_mode = "Choose how you work."; if (!f.tier) e.tier = "Choose your creator category."; if (!f.handles.trim()) e.handles = "Add at least one handle so we can see your page."; if (!f.level) e.level = "Choose the closest option."; }
+    if (s === 1) { if (!f.niches.length) e.niches = "Choose at least one niche."; if (!f.formats.length) e.formats = "Choose at least one format."; if (!f.brands_worked.trim()) e.brands_worked = "Add the brands you've worked with. No brand work yet? Write \"Personal projects\" or name brands you've made spec work for."; if (!f.best_result.trim()) e.best_result = "Add your best result so far, even from a personal post."; }
     if (s === 2) {
-      if (!f.showcase_video_id && !(f.useLink && isPrivateLink(f.showcase_url))) e.showcase = f.useLink ? (isUrl(f.showcase_url) ? "Use a Google Drive, Dropbox, iCloud or OneDrive link. Your entry has to premiere on Vetta, so no TikTok, Instagram or YouTube links." : "Paste the full Google Drive link, starting with https://") : "Upload your entry video, or paste a Google Drive link instead.";
-      const links = f.work_links.filter((w) => w.url.trim()); if (links.some((w) => !isUrl(w.url))) e.work = "Each work link needs to start with https://";
+      if (!isDrive(f.showcase_url)) e.showcase = isUrl(f.showcase_url) ? "Use a Google Drive link. Your entry premieres on Vetta, so no TikTok, Instagram or YouTube links." : "Paste your Google Drive link, starting with https://drive.google.com";
+      if (f.showcase_note.trim().length < 10) e.showcase_note = "Tell us the idea behind your video in a sentence or two.";
+      const links = f.work_links.filter((w) => w.url.trim()); if (!links.length) e.work = "Add at least one link to your past work. Your own posts count."; else if (links.some((w) => !isUrl(w.url))) e.work = "Each work link needs to start with https://";
     }
-    if (s === 3) { if (!f.consent_unposted) e.consent_unposted = "Your entry has to be new and premiere on Vetta. Tick this to enter."; if (!f.consent_feature) e.consent_feature = "Every Vetta creator's entry is posted. Tick this to enter."; if (!f.consent_terms) e.consent_terms = "Agree to the terms to enter."; }
+    if (s === 3) {
+      if (guest) { if (!acct.display_name.trim()) e.display_name = "Add the name you create under."; if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(acct.email)) e.email = "Add a valid email address."; if (acct.password.length < 8) e.password = "Use at least 8 characters."; }
+      if (!f.consent_unposted) e.consent_unposted = "Your entry has to be new and premiere on Vetta. Tick this to enter."; if (!f.consent_feature) e.consent_feature = "Every Vetta creator's entry is posted. Tick this to enter."; if (!f.consent_terms) e.consent_terms = "Agree to the terms to enter."; }
     setErrors(e); return !Object.keys(e).length;
   }
   async function submit(ev: React.FormEvent) {
@@ -156,13 +150,27 @@ function EntryForm() {
     if (step < 3) { setStep(step + 1); window.scrollTo(0, 0); return; }
     setBusy(true); setFail("");
     try {
-      const { useLink, work_mode, tier, consent_unposted, ...rest } = f;
-      await submitEntry({ ...rest, work_mode: work_mode || undefined, tier: tier || undefined, showcase_url: useLink ? f.showcase_url.trim() : null, showcase_video_id: useLink ? null : f.showcase_video_id,
-        work_links: f.work_links.filter((w) => w.url.trim()) });
-      setDone(true); window.scrollTo(0, 0);
+      const { work_mode, tier, consent_unposted, ...rest } = f;
+      const entry = { ...rest, work_mode: work_mode || undefined, tier: tier || undefined, showcase_url: f.showcase_url.trim(), showcase_video_id: null,
+        work_links: f.work_links.filter((w) => w.url.trim()) };
+      if (guest) setDone(await signUpWithEntry({ email: acct.email, password: acct.password, display_name: acct.display_name }, entry));
+      else { await submitEntry(entry); setDone("in"); }
+      window.scrollTo(0, 0);
     } catch (x: any) { setFail(x.message); } finally { setBusy(false); }
   }
 
+  if (done === "confirm") return (
+    <main id="main" className="page page--narrow">
+      <div className="card status-card">
+        <Mark size={64} draw />
+        <h1 className="h2">One last step: confirm your email.</h1>
+        <p className="muted">Your {config.drop} entry is saved. We sent a link to <b>{acct.email}</b>. Open it to confirm your account, then log in to Vetta.</p>
+        <p className="muted">Once you're in, you'll see your review status and a short checklist that helps your review: finish your profile, add your best videos and take a paid gig in {EARN.name}. Every entry is reviewed by a person, and we'll reply in your Vetta inbox and by email. The class is revealed on {formatDate(config.classAnnounced)}.</p>
+        <p className="small muted">No email after a few minutes? Check spam and promotions.</p>
+        <div className="row-btns"><A page="login" className="btn btn--brand">Log in</A><A page="about" className="btn btn--soft">How we vet</A></div>
+      </div>
+    </main>
+  );
   if (done) return (
     <main id="main" className="page page--narrow">
       <div className="card status-card">
@@ -184,12 +192,14 @@ function EntryForm() {
   return (
     <main id="main" className="page page--narrow">
       <DropHero />
+      {guest && step === 0 && <div className="card"><p className="muted" style={{ margin: 0 }}>Creators join Vetta by entering a Drop. Send your entry first, then create your account in the last step. Already have an account? <A page="login">Log in</A></p></div>}
+      {step === 0 && <WhatToSubmit />}
       <ol className="steps-bar">{STEPS.map((s, i) => <li key={s} className={i === step ? "is-on" : i < step ? "is-done" : ""}>{s}</li>)}</ol>
       <form className="card" onSubmit={submit} noValidate>
         {step === 0 && <>
           <div className="row3">
             <Field label="City" id="eci" error={errors.city}><input id="eci" value={f.city} onChange={(e) => set("city", e.target.value)} placeholder="e.g. Benin City" /></Field>
-            <Field label="State or region" id="ereg" optional><input id="ereg" value={f.region} onChange={(e) => set("region", e.target.value)} placeholder="e.g. Edo State" /></Field>
+            <Field label="State or region" id="ereg" error={errors.region}><input id="ereg" value={f.region} onChange={(e) => set("region", e.target.value)} placeholder="e.g. Edo State" /></Field>
             <Field label="Country" id="ec" error={errors.country}><input id="ec" value={f.country} onChange={(e) => set("country", e.target.value)} autoComplete="country-name" /></Field>
           </div>
           <Field label="How you work" error={errors.work_mode}>
@@ -206,19 +216,16 @@ function EntryForm() {
         {step === 1 && <>
           <Field label="Your niches" hint="Up to three. This is how brands find you." error={errors.niches}><Chips name="Niches" max={3} options={NICHES.map((n) => ({ value: n.slug, label: n.name }))} value={f.niches} onChange={(v) => set("niches", v)} /></Field>
           <Field label="Formats you make" error={errors.formats}><Chips name="Formats" options={FORMATS.map((x) => ({ value: x, label: x }))} value={f.formats} onChange={(v) => set("formats", v)} /></Field>
-          <Field label="Brands you've worked with" id="ebw" optional hint="Separate with commas. Personal projects count."><input id="ebw" value={f.brands_worked} onChange={(e) => set("brands_worked", e.target.value)} /></Field>
-          <Field label="Your best result so far" id="ebr" optional hint="For example: 1.2M views on a skincare review."><input id="ebr" value={f.best_result} onChange={(e) => set("best_result", e.target.value)} /></Field>
+          <Field label="Brands you've worked with" id="ebw" error={errors.brands_worked} hint="Separate with commas. No brand work yet? Write &quot;Personal projects&quot; or name brands you've made spec work for."><input id="ebw" value={f.brands_worked} onChange={(e) => set("brands_worked", e.target.value)} /></Field>
+          <Field label="Your best result so far" id="ebr" error={errors.best_result} hint="For example: 1.2M views on a skincare review. A personal post counts."><input id="ebr" value={f.best_result} onChange={(e) => set("best_result", e.target.value)} /></Field>
         </>}
         {step === 2 && <>
-          <Field label="Your entry video" error={errors.showcase} hint="Your creative video portfolio, made just for Vetta, in your most creative way. Show your best work, your style and how you think. No brand work yet? Make something original that shows what you can do.">
-            {!f.useLink
-              ? <VideoPicker kind="entry" caption={`${config.drop} entry`} niches={f.niches} onReady={(v) => set("showcase_video_id", v.id)} />
-              : <input type="url" placeholder="https://" value={f.showcase_url} onChange={(e) => set("showcase_url", e.target.value)} aria-label="Entry video link" />}
-            {f.useLink && <small className="muted">Google Drive works best (Dropbox, iCloud or OneDrive are fine too). Set sharing to <b>Anyone with the link</b> so we can watch it. No TikTok, Instagram or YouTube links: your entry premieres on Vetta.</small>}
-            <button type="button" className="link-btn" onClick={() => set("useLink", !f.useLink)}>{f.useLink ? "Upload a file instead" : "Paste a Google Drive link instead"}</button>
+          <Field label="Your entry video (Google Drive link)" error={errors.showcase} hint="Your creative video portfolio, made just for Vetta, in your most creative way. Show your best work, your style and how you think. No brand work yet? Make something original that shows what you can do.">
+            <input type="url" placeholder="https://drive.google.com/…" value={f.showcase_url} onChange={(e) => set("showcase_url", e.target.value)} aria-label="Google Drive link to your entry video" />
+            <small className="muted">Upload your video to Google Drive, open Share, set General access to <b>Anyone with the link</b>, then copy the link here. Don't post it on TikTok, Instagram or YouTube: your entry premieres on Vetta.</small>
           </Field>
-          <Field label="The idea behind it" id="esn" optional><textarea id="esn" rows={2} value={f.showcase_note} onChange={(e) => set("showcase_note", e.target.value)} /></Field>
-          <Field label="Past work" optional hint="Up to five links. Add the brand and result where you have them." error={errors.work}>
+          <Field label="The idea behind it" id="esn" error={errors.showcase_note} hint="A sentence or two: what you made and why."><textarea id="esn" rows={2} value={f.showcase_note} onChange={(e) => set("showcase_note", e.target.value)} /></Field>
+          <Field label="Past work" hint="At least one link, up to five. Your own posts count. Add the brand and result where you have them." error={errors.work}>
             <div className="worklinks">
               {f.work_links.map((w, i) => (
                 <div className="worklink" key={i}>
@@ -232,6 +239,13 @@ function EntryForm() {
           </Field>
         </>}
         {step === 3 && <>
+          {guest && <>
+            <h2 className="h3">Create your creator account</h2>
+            <p className="muted small">Your profile stays private until you're vetted.</p>
+            <Field label="Creator name" id="gan" error={errors.display_name} hint="How brands will see you."><input id="gan" value={acct.display_name} onChange={(e) => setAcct({ ...acct, display_name: e.target.value })} autoComplete="nickname" /></Field>
+            <Field label="Email" id="gae" error={errors.email}><input id="gae" type="email" value={acct.email} onChange={(e) => setAcct({ ...acct, email: e.target.value })} autoComplete="email" /></Field>
+            <Field label="Password" id="gap" error={errors.password} hint="At least 8 characters."><input id="gap" type="password" value={acct.password} onChange={(e) => setAcct({ ...acct, password: e.target.value })} autoComplete="new-password" /></Field>
+          </>}
           <label className={`check ${errors.consent_unposted ? "has-error" : ""}`}><input type="checkbox" checked={f.consent_unposted} onChange={(e) => set("consent_unposted", e.target.checked)} /><span>My entry video is new and hasn't been posted anywhere else. I won't post it elsewhere before Vetta does.</span></label>
           {errors.consent_unposted && <p className="field__err">{errors.consent_unposted}</p>}
           <label className={`check ${errors.consent_feature ? "has-error" : ""}`}><input type="checkbox" checked={f.consent_feature} onChange={(e) => set("consent_feature", e.target.checked)} /><span>If I'm selected, Vetta will post my entry video on Vetta and its social channels, credited to me. I agree to this.</span></label>
@@ -242,7 +256,7 @@ function EntryForm() {
         {fail && <p className="form-fail" role="alert">{fail}</p>}
         <div className="form-nav">
           {step > 0 && <button type="button" className="btn btn--soft" onClick={() => { setErrors({}); setStep(step - 1); }}>Back</button>}
-          <button className="btn btn--brand" disabled={busy}>{step < 3 ? "Continue" : busy ? "Sending…" : "Send my entry"}</button>
+          <button className="btn btn--brand" disabled={busy}>{step < 3 ? "Continue" : busy ? "Sending…" : guest ? "Send my entry and create my account" : "Send my entry"}</button>
         </div>
       </form>
     </main>

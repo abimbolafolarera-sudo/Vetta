@@ -84,6 +84,21 @@ export async function signUp(a: { email: string; password: string; role: "creato
   return r.data.session ? "in" : "confirm";
 }
 
+/** Creators join by entering a Drop: the entry is sent with the sign-up, and the database files it when the account is created. */
+export async function signUpWithEntry(a: { email: string; password: string; display_name: string }, entry: Omit<Entry, "id" | "created_at" | "user_id" | "status" | "drop">): Promise<"in" | "confirm"> {
+  if (DEMO) {
+    const r = await signUp({ ...a, role: "creator" });
+    const m = requireMe();
+    Object.assign(m, { city: entry.city ?? null, region: entry.region ?? null, country: entry.country, work_mode: entry.work_mode ?? null, tier: entry.tier ?? null, niches: entry.niches, formats: entry.formats });
+    S().entries.unshift({ ...entry, id: uid(), created_at: now(), user_id: m.id, drop: config.drop, status: "new" }); save(); return r;
+  }
+  const email = a.email.trim().toLowerCase();
+  if (a.password.length < 8) throw new Error("Use at least 8 characters for your password.");
+  const r = await sb!.auth.signUp({ email, password: a.password, options: { data: { role: "creator", display_name: a.display_name.trim(), company: "", entry: { ...entry, drop: config.drop } }, emailRedirectTo: window.location.origin } });
+  if (r.error) throw new Error(/already registered/i.test(r.error.message) ? "There's already an account with that email. Log in, then enter from your account." : r.error.message);
+  return r.data.session ? "in" : "confirm";
+}
+
 export async function signIn(email: string, password: string) {
   if (DEMO) {
     const p = S().profiles.find((x) => x.email === email.trim().toLowerCase());

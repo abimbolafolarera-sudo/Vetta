@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { A, Field, Icon, Logo } from "../components/ui";
 import { DEMO, DEMO_ACCOUNTS, resetPassword, signIn, signUp } from "../lib/api";
 import { go } from "../router";
@@ -26,7 +26,7 @@ export function Login() {
           if (!email) { setErr("Type your email first, then tap Forgot password."); return; }
           try { await resetPassword(email); setMsg("Check your email for a reset link."); } catch (x: any) { setErr(x.message); }
         }}>Forgot password?</button>
-        <div className="auth__new"><p>New to Vetta?</p><A page="signup" arg="creator" className="btn btn--soft btn--block">Sign up as a creator</A><A page="signup" arg="brand" className="btn btn--soft btn--block">Sign up as a brand</A></div>
+        <div className="auth__new"><p>New to Vetta?</p><A page="enter" className="btn btn--soft btn--block">Sign up as a creator</A><A page="signup" arg="brand" className="btn btn--soft btn--block">Sign up as a brand</A></div>
         {DEMO && (
           <div className="demo-accts">
             <p><b>Preview accounts</b> (password: demo)</p>
@@ -44,6 +44,8 @@ export function Signup({ role: initial }: { role?: string }) {
   const [role, setRole] = useState<"creator" | "brand" | "">(initial === "brand" || initial === "creator" ? initial : "");
   const [f, setF] = useState({ display_name: "", company: "", email: "", password: "", agree: false });
   const [err, setErr] = useState(""); const [busy, setBusy] = useState(false); const [confirm, setConfirm] = useState(false);
+  // Creators join by entering a Drop: the entry comes first, the account is made in its last step.
+  useEffect(() => { if (role === "creator") go("enter"); }, [role]);
 
   if (confirm) return (
     <main id="main" className="auth"><div className="auth__card">
@@ -53,14 +55,15 @@ export function Signup({ role: initial }: { role?: string }) {
     </div></main>
   );
 
+  if (role === "creator") return null;
   if (!role) return (
     <main id="main" className="auth">
       <div className="auth__card auth__card--wide">
         <Logo draw />
         <h1 className="h1">Join Vetta</h1>
         <div className="role-pick">
-          <button onClick={() => setRole("creator")}><Icon name="star" size={28} /><b>I'm a creator</b><span>Enter Drops, build your profile, take paid Tasks.</span></button>
-          <button onClick={() => setRole("brand")}><Icon name="brands" size={28} /><b>I'm a brand</b><span>Find vetted creators, shortlist, message and brief them.</span></button>
+          <button onClick={() => setRole("creator")}><Icon name="star" size={28} /><b>I'm a creator</b><span>Send your Drop entry video, then create your account.</span></button>
+          <button onClick={() => setRole("brand")}><Icon name="brands" size={28} /><b>I'm a brand</b><span>Find vetted creators, shortlist them and brief Vetta.</span></button>
         </div>
         <p className="auth__alt">Already have an account? <A page="login">Log in</A></p>
       </div>

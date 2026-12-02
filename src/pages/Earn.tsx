@@ -36,7 +36,7 @@ export function Earn() {
         <p className="earn-quality"><b>Not drag and drop.</b> Every gig here is a real brand brief, reviewed by Vetta before it goes live. We don't copy jobs from other job boards, and we don't post click-farm tasks.</p>
         <p className="earn-path">Do great work here and we'll invite you to the next Drop. That's how many Vetta creators get in.</p>
         <div className="row-btns">
-          {!user && <A page="signup" arg="creator" className="btn btn--brand">Create a creator account to start</A>}
+          {!user && <A page="enter" className="btn btn--brand">Enter Drop 01 to join and start earning</A>}
           {user?.role === "creator" && !vetted && <A page="enter" className="btn btn--soft">Get vetted</A>}
           {(!user || user.role === "brand") && <A page="campaign" className="btn btn--soft">I'm a brand: post a campaign</A>}
         </div>

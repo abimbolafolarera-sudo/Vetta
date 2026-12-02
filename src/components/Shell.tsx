@@ -41,7 +41,7 @@ export function Shell({ page, children, immersive }: { page: string; children: R
         {!user && (
           <div className="join-box">
             <p className="join-box__t">Join Vetta</p>
-            <A page="signup" arg="creator" className="btn btn--brand btn--block"><Icon name="star" size={18} /> Sign up as a creator</A>
+            <A page="enter" className="btn btn--brand btn--block"><Icon name="star" size={18} /> Sign up as a creator</A>
             <A page="signup" arg="brand" className="btn btn--ghost btn--block"><Icon name="brands" size={18} /> Sign up as a brand</A>
             <p className="join-box__login">Have an account? <A page="login">Log in</A></p>
           </div>
@@ -93,13 +93,13 @@ export function Shell({ page, children, immersive }: { page: string; children: R
         <ul className="menu">
           {nav.map((n) => <li key={n.page}><A page={n.page} className={on(n.page) ? "is-on" : ""}><Icon name={n.icon} /> {n.label}</A></li>)}
           <li><A page="settings"><Icon name="settings" /> Settings</A></li>
-          {!user && <><li><A page="signup" arg="creator"><Icon name="star" /> Sign up as a creator</A></li><li><A page="signup" arg="brand"><Icon name="brands" /> Sign up as a brand</A></li><li><A page="login"><Icon name="user" /> Log in</A></li></>}
+          {!user && <><li><A page="enter"><Icon name="star" /> Sign up as a creator</A></li><li><A page="signup" arg="brand"><Icon name="brands" /> Sign up as a brand</A></li><li><A page="login"><Icon name="user" /> Log in</A></li></>}
           <li><A page="terms"><Icon name="flag" /> Terms and privacy</A></li>
         </ul>
       </Sheet>
       <Sheet open={join} onClose={() => setJoin(false)} title="Join Vetta">
         <div className="join-pick">
-          <A page="signup" arg="creator"><Icon name="star" size={26} /><b>Sign up as a creator</b><span>Enter Drops, build your profile, earn from paid gigs.</span></A>
+          <A page="enter"><Icon name="star" size={26} /><b>Sign up as a creator</b><span>Enter Drops, build your profile, earn from paid gigs.</span></A>
           <A page="signup" arg="brand"><Icon name="brands" size={26} /><b>Sign up as a brand</b><span>Find vetted creators, post campaigns, brief Vetta.</span></A>
         </div>
         <p className="join-box__login">Have an account? <A page="login">Log in</A></p>
