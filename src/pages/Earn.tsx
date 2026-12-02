@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { A, Chips, Field, Icon, Loading, Sheet, formatDate, timeAgo, toast } from "../components/ui";
-import { EARN, NICHES, TASK_TYPES, nicheName, taskTypeName } from "../config";
+import { EARN, NICHES, config, TASK_TYPES, nicheName, taskTypeName } from "../config";
 import { liveTasks, mySubmissions, proposeTask, submitTaskPost, uploadCampaignAsset } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import type { Task, TaskSubmission } from "../lib/types";
@@ -52,7 +52,10 @@ export function Earn() {
         {user?.role === "creator" && !vetted && <label className="check check--inline"><input type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} /><span>Only gigs I can take</span></label>}
       </div>
 
-      {!tasks ? <Loading /> : shown.length === 0 ? <div className="empty-state"><Icon name="earn" size={34} /><p>No gigs match right now. New ones are added as brands post campaigns.</p></div> : (
+      {!tasks ? <Loading /> : shown.length === 0 ? <div className="empty-state"><Icon name="earn" size={34} />{tasks.length === 0
+          ? <><p><b>Gigs open as brands join.</b> Brands are signing up now and posting their first campaigns. Every gig here is a real brief, reviewed by Vetta.</p>
+              <div className="row-btns">{user?.role === "brand" ? <A page="campaign" className="btn btn--brand">Post the first campaign</A> : !user ? <><A page="enter" className="btn btn--brand">Enter {config.drop}</A><A page="signup" arg="brand" className="btn btn--soft">I'm a brand</A></> : <A page="enter" className="btn btn--brand">Enter {config.drop}</A>}</div></>
+          : <p>No gigs match these filters. Try Anywhere or all types.</p>}</div> : (
         <ul className="task-cards">{shown.map((t) => {
           const locked = t.vetted_only && !vetted && user?.role !== "admin";
           return (
