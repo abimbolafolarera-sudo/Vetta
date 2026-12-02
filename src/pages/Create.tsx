@@ -117,6 +117,7 @@ function WhatToSubmit() {
       <h2 className="h3">What you'll submit</h2>
       <ul className="ticks">
         <li>One entry video, 30 to 90 seconds: your portfolio as a video, made as creatively as you can. Why put your best work in a document when you make videos?</li>
+        <li>Make it new, for Vetta. Don't post it on TikTok, Instagram or anywhere else first: Drop entries premiere on Vetta.</li>
         <li>Links to up to five pieces of past work, with results if you have them</li>
         <li>Your niches and the formats you make</li>
       </ul>
@@ -131,20 +132,21 @@ function EntryForm() {
   const [f, setF] = useState({
     country: "", city: "", region: "", work_mode: "" as "" | "remote" | "onsite" | "hybrid", tier: "" as "" | "nano" | "micro" | "mid" | "macro" | "mega", handles: "", level: "", niches: [] as string[], formats: [] as string[], brands_worked: "", best_result: "",
     showcase_video_id: null as string | null, showcase_url: "", showcase_note: "", work_links: [{ url: "", brand: "", result: "" }] as WorkLink[],
-    consent_feature: false, consent_terms: false, useLink: false,
+    consent_feature: false, consent_terms: false, consent_unposted: false, useLink: false,
   });
   const set = (k: keyof typeof f, v: any) => setF((p) => ({ ...p, [k]: v }));
   const isUrl = (s: string) => /^https?:\/\/\S+\.\S+/.test(s.trim());
+  const isPrivateLink = (s: string) => /^https:\/\/([a-z0-9-]+\.)*(drive\.google\.com|docs\.google\.com|dropbox\.com|dropboxusercontent\.com|icloud\.com|1drv\.ms|onedrive\.live\.com|sharepoint\.com)\//i.test(s.trim());
 
   function validate(s: number) {
     const e: Record<string, string> = {};
     if (s === 0) { if (!f.country.trim()) e.country = "Add the country you're based in."; if (!f.city.trim()) e.city = "Add your city. Brands look for creators near them."; if (!f.work_mode) e.work_mode = "Choose how you work."; if (!f.tier) e.tier = "Choose your creator category."; if (!f.handles.trim()) e.handles = "Add at least one handle so we can see your page."; if (!f.level) e.level = "Choose the closest option."; }
     if (s === 1) { if (!f.niches.length) e.niches = "Choose at least one niche."; if (!f.formats.length) e.formats = "Choose at least one format."; }
     if (s === 2) {
-      if (!f.showcase_video_id && !(f.useLink && isUrl(f.showcase_url))) e.showcase = f.useLink ? "Paste a full link, starting with https://" : "Upload your entry video, or paste a link instead.";
+      if (!f.showcase_video_id && !(f.useLink && isPrivateLink(f.showcase_url))) e.showcase = f.useLink ? (isUrl(f.showcase_url) ? "Use a Google Drive, Dropbox, iCloud or OneDrive link. Your entry has to premiere on Vetta, so no TikTok, Instagram or YouTube links." : "Paste the full Google Drive link, starting with https://") : "Upload your entry video, or paste a Google Drive link instead.";
       const links = f.work_links.filter((w) => w.url.trim()); if (links.some((w) => !isUrl(w.url))) e.work = "Each work link needs to start with https://";
     }
-    if (s === 3) { if (!f.consent_feature) e.consent_feature = "Every Vetta creator's entry is posted. Tick this to enter."; if (!f.consent_terms) e.consent_terms = "Agree to the terms to enter."; }
+    if (s === 3) { if (!f.consent_unposted) e.consent_unposted = "Your entry has to be new and premiere on Vetta. Tick this to enter."; if (!f.consent_feature) e.consent_feature = "Every Vetta creator's entry is posted. Tick this to enter."; if (!f.consent_terms) e.consent_terms = "Agree to the terms to enter."; }
     setErrors(e); return !Object.keys(e).length;
   }
   async function submit(ev: React.FormEvent) {
@@ -153,7 +155,7 @@ function EntryForm() {
     if (step < 3) { setStep(step + 1); window.scrollTo(0, 0); return; }
     setBusy(true); setFail("");
     try {
-      const { useLink, work_mode, tier, ...rest } = f;
+      const { useLink, work_mode, tier, consent_unposted, ...rest } = f;
       await submitEntry({ ...rest, work_mode: work_mode || undefined, tier: tier || undefined, showcase_url: useLink ? f.showcase_url.trim() : null, showcase_video_id: useLink ? null : f.showcase_video_id,
         work_links: f.work_links.filter((w) => w.url.trim()) });
       setDone(true); window.scrollTo(0, 0);
@@ -211,8 +213,8 @@ function EntryForm() {
             {!f.useLink
               ? <VideoPicker kind="entry" caption={`${config.drop} entry`} niches={f.niches} onReady={(v) => set("showcase_video_id", v.id)} />
               : <input type="url" placeholder="https://" value={f.showcase_url} onChange={(e) => set("showcase_url", e.target.value)} aria-label="Entry video link" />}
-            {f.useLink && <small className="muted">TikTok, Instagram, YouTube or Google Drive. For Google Drive, set sharing to <b>Anyone with the link</b> so we can watch it.</small>}
-            <button type="button" className="link-btn" onClick={() => set("useLink", !f.useLink)}>{f.useLink ? "Upload a file instead" : "Paste a TikTok, Instagram or YouTube link instead"}</button>
+            {f.useLink && <small className="muted">Google Drive works best (Dropbox, iCloud or OneDrive are fine too). Set sharing to <b>Anyone with the link</b> so we can watch it. No TikTok, Instagram or YouTube links: your entry premieres on Vetta.</small>}
+            <button type="button" className="link-btn" onClick={() => set("useLink", !f.useLink)}>{f.useLink ? "Upload a file instead" : "Paste a Google Drive link instead"}</button>
           </Field>
           <Field label="The idea behind it" id="esn" optional><textarea id="esn" rows={2} value={f.showcase_note} onChange={(e) => set("showcase_note", e.target.value)} /></Field>
           <Field label="Past work" optional hint="Up to five links. Add the brand and result where you have them." error={errors.work}>
@@ -229,6 +231,8 @@ function EntryForm() {
           </Field>
         </>}
         {step === 3 && <>
+          <label className={`check ${errors.consent_unposted ? "has-error" : ""}`}><input type="checkbox" checked={f.consent_unposted} onChange={(e) => set("consent_unposted", e.target.checked)} /><span>My entry video is new and hasn't been posted anywhere else. I won't post it elsewhere before Vetta does.</span></label>
+          {errors.consent_unposted && <p className="field__err">{errors.consent_unposted}</p>}
           <label className={`check ${errors.consent_feature ? "has-error" : ""}`}><input type="checkbox" checked={f.consent_feature} onChange={(e) => set("consent_feature", e.target.checked)} /><span>If I'm selected, Vetta will post my entry video on Vetta and its social channels, credited to me. I agree to this.</span></label>
           {errors.consent_feature && <p className="field__err">{errors.consent_feature}</p>}
           <label className={`check ${errors.consent_terms ? "has-error" : ""}`}><input type="checkbox" checked={f.consent_terms} onChange={(e) => set("consent_terms", e.target.checked)} /><span>I agree to the <A page="terms">terms</A>, and the work I've shared is mine to share.</span></label>
