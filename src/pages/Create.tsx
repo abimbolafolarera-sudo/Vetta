@@ -116,7 +116,8 @@ function WhatToSubmit() {
     <div className="card">
       <h2 className="h3">What you'll submit</h2>
       <ul className="ticks">
-        <li>One entry video, 30 to 90 seconds: your portfolio as a video, made as creatively as you can. Why put your best work in a document when you make videos?</li>
+        <li>One entry video: your creative video portfolio, made in your most creative way. Any length, any format, any style. Why put your best work in a document when you make videos?</li>
+        <li>New to brand work? You can still enter. Make something original that shows how you think: a spec ad for a brand you love, a story, a skit, a concept. Creativity is what we look for first.</li>
         <li>Make it new, for Vetta. Don't post it on TikTok, Instagram or anywhere else first: Drop entries premiere on Vetta.</li>
         <li>Links to up to five pieces of past work, with results if you have them</li>
         <li>Your niches and the formats you make</li>
@@ -209,7 +210,7 @@ function EntryForm() {
           <Field label="Your best result so far" id="ebr" optional hint="For example: 1.2M views on a skincare review."><input id="ebr" value={f.best_result} onChange={(e) => set("best_result", e.target.value)} /></Field>
         </>}
         {step === 2 && <>
-          <Field label="Your entry video" error={errors.showcase} hint="Your portfolio, as a video. 30 to 90 seconds, made for Vetta, as creative as you like: show your best work, your style and how you think. No PDFs, no decks.">
+          <Field label="Your entry video" error={errors.showcase} hint="Your creative video portfolio, made just for Vetta, in your most creative way. Show your best work, your style and how you think. No brand work yet? Make something original that shows what you can do.">
             {!f.useLink
               ? <VideoPicker kind="entry" caption={`${config.drop} entry`} niches={f.niches} onReady={(v) => set("showcase_video_id", v.id)} />
               : <input type="url" placeholder="https://" value={f.showcase_url} onChange={(e) => set("showcase_url", e.target.value)} aria-label="Entry video link" />}
