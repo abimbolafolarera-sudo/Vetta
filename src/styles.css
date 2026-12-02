@@ -718,3 +718,7 @@ button.arow:hover { background: var(--surface); }
 .rep__next{margin-top:1rem}.rep__src{margin-top:.6rem;color:var(--text-3)}
 @media print{.side,.top,.tabbar,.backbar,.matches__head,.match-list,.matches__cta>.btn,.matches__cta>p{display:none!important}.rep{border:0}}
 .house .mark__bg, .top .mark__bg, .rail .mark__bg { stroke: rgba(251,250,248,.16); stroke-width: 1; }
+.wait-list{margin:.4rem 0 1rem;padding-left:1.2rem;text-align:left}.wait-list li{margin:.35rem 0}.wait-list a{font-weight:700;text-decoration:underline;text-underline-offset:2px}
+.review{max-width:720px;margin:0 auto 14px}.checklist{list-style:none;margin:.6rem 0;padding:0;display:grid;gap:6px}
+.checklist li{display:flex;align-items:center;gap:8px;font-size:.92rem}.checklist li a{font-weight:700;text-decoration:underline;text-underline-offset:2px}
+.checklist li.is-done{color:var(--text-3)}.checklist li.is-done svg{color:var(--ok)}

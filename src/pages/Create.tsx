@@ -165,8 +165,15 @@ function EntryForm() {
       <div className="card status-card">
         <Mark size={64} draw />
         <h1 className="h2">You're in the running.</h1>
-        <p className="muted">We've got your {config.drop} entry. The class is revealed on {formatDate(config.classAnnounced)}.</p>
-        <div className="row-btns"><A page="earn" className="btn btn--brand">{EARN.name}</A><A page="home" className="btn btn--soft">Back to For You</A></div>
+        <p className="muted">We've got your {config.drop} entry. Every entry is reviewed by a person. We'll get back to you in your Vetta inbox and by email, and the class is revealed on {formatDate(config.classAnnounced)}.</p>
+        <h2 className="h3" style={{ marginTop: 18 }}>While you wait, these all count in your review</h2>
+        <ol className="wait-list">
+          <li><A page="settings">Finish your profile</A>: photo, bio, rates and creator category.</li>
+          <li><A page="upload">Post 2 or 3 more of your best videos</A>. Reviewers watch them too.</li>
+          <li><A page="earn">Take a paid gig in {EARN.name}</A>. Great work there gets noticed.</li>
+          <li><A page="about">Read how we vet</A>, so you know exactly what we look for.</li>
+        </ol>
+        <div className="row-btns"><A page="settings" className="btn btn--brand">Finish my profile</A><A page="earn" className="btn btn--soft">{EARN.name}</A></div>
       </div>
     </main>
   );

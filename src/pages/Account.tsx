@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { A, Avatar, Chips, Field, Icon, Loading, Sheet, Verified, formatDate, timeAgo, toast } from "../components/ui";
 import { EARN, FORMATS, NICHES, TASK_TYPES, TIERS, WORK_MODES, config, nicheName } from "../config";
 import {
-  changePassword, deleteShortlist, getProfilesByIds, myBriefs, myEntry, mySubmissions, myShortlists, myTasks, signOut, submissionsForMyCampaigns, updateMyProfile, uploadAvatar,
+  changePassword, deleteShortlist, getProfilesByIds, myBriefs, myEntry, mySubmissions, myShortlists, myTasks, signOut, submissionsForMyCampaigns, updateMyProfile, uploadAvatar, videosByOwner,
 } from "../lib/api";
 import { applyTheme, getTheme, setTheme, useAuth, type Theme } from "../lib/auth";
 import type { Brief, Entry, Link, Metric, Profile, Shortlist, Task, TaskSubmission } from "../lib/types";
@@ -17,7 +17,32 @@ export function Me() {
   if (!user) return <Gate text="Log in to see your profile." />;
   if (user.role === "brand") return <BrandDashboard />;
   if (user.role === "admin") { go("admin"); return null; }
-  return <><CreatorStrip /><ProfilePage handle={user.handle} /></>;
+  return <><CreatorStrip /><ReviewCard me={user} /><ProfilePage handle={user.handle} /></>;
+}
+
+/** While a Drop entry is in review: what happens next, and a live checklist of what helps. */
+function ReviewCard({ me }: { me: Profile }) {
+  const [entry, setEntry] = useState<Entry | null>(null); const [vids, setVids] = useState(0);
+  useEffect(() => { myEntry().then(setEntry); videosByOwner(me.id).then((v) => setVids(v.length)).catch(() => {}); }, [me.id]);
+  if (!entry || entry.status === "selected" || entry.status === "declined") return null;
+  const steps: [boolean, string, React.ReactNode][] = [
+    [true, "entry", <>Entry received</>],
+    [!!me.avatar_url, "settings", <>Add a profile photo</>],
+    [(me.bio ?? "").trim().length >= 40, "settings", <>Write a short bio (2 or 3 lines)</>],
+    [!!me.rate_from && !!me.tier, "settings", <>Set your rates and creator category</>],
+    [vids >= 3, "upload", <>Post at least 3 of your best videos ({vids} so far)</>],
+  ];
+  const done = steps.filter((s) => s[0]).length;
+  return (
+    <section className="page review card" aria-label="Your Drop review">
+      <div className="sec-row"><h2 className="h3" style={{ margin: 0 }}>Your {config.drop} entry is in review</h2><span className="tag tag--brand">{done} of {steps.length} done</span></div>
+      <p className="muted small">Every entry is reviewed by a person. We'll get back to you in your <A page="inbox">Vetta inbox</A> and by email. The class is revealed on {formatDate(config.classAnnounced)}. Until then, a complete profile helps your review.</p>
+      <ul className="checklist">{steps.map(([ok, page, label], i) => (
+        <li key={i} className={ok ? "is-done" : ""}><Icon name={ok ? "check" : "plus"} size={16} />{ok ? <span>{label}</span> : <A page={page}>{label}</A>}</li>
+      ))}</ul>
+      <p className="small muted">Meanwhile you can still earn: <A page="earn">{EARN.name}</A> gigs are open to every creator.</p>
+    </section>
+  );
 }
 
 function CreatorStrip() {
@@ -30,7 +55,7 @@ function CreatorStrip() {
       <A page="enter" className="strip__item"><Icon name="star" size={20} /><span><b>{config.drop}</b><small>{entry ? (entry.status === "selected" ? "Selected" : entry.status === "declined" ? "Not selected" : "In review") : "Not entered yet"}</small></span></A>
       <A page="earn" className="strip__item"><Icon name="earn" size={20} /><span><b>{EARN.name}</b><small>{subs.length ? `${subs.length} submitted, ${pending} pending` : "Find paid gigs"}</small></span></A>
       <A page="learn" className="strip__item"><Icon name="learn" size={20} /><span><b>Learn</b><small>For vetted creators</small></span></A>
-      <A page="inbox" className="strip__item"><Icon name="inbox" size={20} /><span><b>Inbox</b><small>Messages from brands</small></span></A>
+      <A page="inbox" className="strip__item"><Icon name="inbox" size={20} /><span><b>Inbox</b><small>Messages from Vetta</small></span></A>
     </div>
   );
 }
