@@ -161,7 +161,7 @@ export function Terms() {
       <h2 className="h3">Briefs, matching and fees</h2><p>Matching is free. When you book, you pay the creator's rate plus a Vetta fee, and we show both before you pay. There are no subscriptions. If a video misses the agreed brief, we reshoot it or replace the creator.</p>
       <h2 className="h3">Emails about your brief</h2><p>If you get matches but don't book, we may send up to three emails about that brief over three days. Every email has a link to stop them. If you opt in, we may also message you on WhatsApp about that brief.</p>
       <h2 className="h3">Earn Now gigs</h2><p>Each gig states its pay. Gigs are for real creative work: videos, clips with your own edit, honest reviews of products you've used, and event coverage. Vetta never pays for likes, comments, follows, star ratings or bought views, and removes anyone who fakes them. Every paid post must be disclosed, for example with #ad.</p>
-      <h2 className="h3">Your data</h2><p>We store what you give us to run Vetta. We don't sell it. To see, correct or delete your data, email {config.contactEmail}.</p>
+      <h2 className="h3">Your data</h2><p>We store what you give us to run Vetta. We don't sell it. To see, correct or delete your data, message the Vetta team from your inbox on Vetta.</p>
     </main>
   );
 }

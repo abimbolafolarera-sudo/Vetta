@@ -247,7 +247,7 @@ export function Settings() {
         <button className="btn btn--soft btn--sm" onClick={async () => { try { await changePassword(pw); setPw(""); toast("Password changed"); } catch (x: any) { toast(x.message); } }}>Change password</button>
         <div className="form-nav">
           <button className="btn btn--soft" onClick={async () => { await signOut(); go("home"); }}><Icon name="logout" size={18} /> Log out</button>
-          <a className="link-btn" href={`mailto:${config.contactEmail}?subject=Delete my Vetta account`}>Delete my account</a>
+          <A page="inbox" className="link-btn">Delete my account (message Vetta)</A>
         </div>
       </section>
     </main>
