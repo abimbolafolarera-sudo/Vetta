@@ -98,7 +98,7 @@ function EntryDetail({ e, p, v, onChange }: { e: Entry; p?: Profile; v?: Video; 
           {p && <A page="u" arg={p.handle} className="entry__who"><Avatar p={p} size={44} /><span><b>{p.display_name}</b><small>@{p.handle} | {p.email}</small></span></A>}
           <dl className="facts">
             <div><dt>Based in</dt><dd>{[e.city, e.country].filter(Boolean).join(", ")}</dd></div>
-            <div><dt>Handles</dt><dd>{e.handles}</dd></div><div><dt>Level</dt><dd>{e.level}</dd></div>
+            <div><dt>Handles</dt><dd>{e.handles}</dd></div>{e.level && <div><dt>Level</dt><dd>{e.level}</dd></div>}
             <div><dt>Formats</dt><dd>{e.formats.join(", ")}</dd></div>
             {e.brands_worked && <div><dt>Brands</dt><dd>{e.brands_worked}</dd></div>}
             {e.best_result && <div><dt>Best result</dt><dd>{e.best_result}</dd></div>}

@@ -304,16 +304,21 @@ export async function myEntry(): Promise<Entry | null> {
   return must(await sb!.from("entries").select("*").eq("user_id", data.session.user.id).eq("drop", config.drop).maybeSingle()) as Entry | null;
 }
 
-export async function submitEntry(e: Omit<Entry, "id" | "created_at" | "user_id" | "status" | "drop">) {
+export async function submitEntry(e: Omit<Entry, "id" | "created_at" | "user_id" | "status" | "drop">): Promise<Entry> {
   if (DEMO) {
     const m = requireMe(); if (m.role !== "creator") throw new Error("Drops are for creator accounts.");
     if (S().entries.some((x) => x.user_id === m.id && x.drop === config.drop)) throw new Error(`You've already entered ${config.drop}.`);
-    S().entries.unshift({ ...e, id: uid(), created_at: now(), user_id: m.id, drop: config.drop, status: "new" }); save(); return;
+    const row = { ...e, id: uid(), created_at: now(), user_id: m.id, drop: config.drop, status: "new" as const };
+    S().entries.unshift(row);
+    if (!m.city) { m.city = e.city ?? null; m.country = e.country; m.location = placeOf(m as Profile); }
+    if (!m.work_mode && e.work_mode) m.work_mode = e.work_mode; if (!m.tier && e.tier) m.tier = e.tier;
+    if (!m.niches?.length) m.niches = e.niches; if (!m.formats?.length) m.formats = e.formats;
+    save(); return clone(row);
   }
   const { data } = await sb!.auth.getSession();
-  const r = await sb!.from("entries").insert({ ...e, user_id: data.session!.user.id, drop: config.drop });
+  const r = await sb!.from("entries").insert({ ...e, user_id: data.session!.user.id, drop: config.drop }).select().single();
   if (r.error?.code === "23505") throw new Error(`You've already entered ${config.drop}.`);
-  must(r);
+  return must(r) as Entry;
 }
 
 /* ============================ brands ============================ */

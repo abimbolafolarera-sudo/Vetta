@@ -70,7 +70,7 @@ export type Entry = {
   work_mode?: "remote" | "onsite" | "hybrid";
   tier?: "nano" | "micro" | "mid" | "macro" | "mega";
   handles: string;
-  level: string;
+  level: string | null;
   niches: string[];
   formats: string[];
   brands_worked?: string;

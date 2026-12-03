@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { currentUser, onChange } from "./api";
-import type { Profile } from "./types";
+import { currentUser, myEntry, onChange } from "./api";
+import type { Entry, Profile } from "./types";
 import { applyPalette, currentPalette } from "./palette";
 
 type Ctx = { user: Profile | null; loading: boolean; refresh: () => Promise<void> };
@@ -28,3 +28,21 @@ export function applyTheme(t: Theme) {
   const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.setAttribute("content", dark ? "#000000" : "#FFFFFF");
 }
 export function setTheme(t: Theme) { try { localStorage.setItem("vetta-theme", t); } catch {} applyTheme(t); }
+
+/* The signed-in creator's Drop entry, shared app-wide so the "finish your entry" prompt
+   shows everywhere and disappears the moment an entry is sent. */
+let entryCache: { uid: string; entry: Entry | null } | null = null;
+const entryListeners = new Set<() => void>();
+export function setMyEntry(uid: string, entry: Entry | null) { entryCache = { uid, entry }; entryListeners.forEach((f) => f()); }
+export function useMyEntry(): Entry | null | undefined {
+  const { user } = useAuth();
+  const [, tick] = useState(0);
+  useEffect(() => { const f = () => tick((n) => n + 1); entryListeners.add(f); return () => { entryListeners.delete(f); }; }, []);
+  useEffect(() => {
+    if (!user || user.role !== "creator") return;
+    if (entryCache?.uid === user.id) return;
+    myEntry().then((e) => setMyEntry(user.id, e)).catch(() => setMyEntry(user.id, null));
+  }, [user?.id]);
+  if (!user || user.role !== "creator") return null;
+  return entryCache?.uid === user.id ? entryCache.entry : undefined;
+}

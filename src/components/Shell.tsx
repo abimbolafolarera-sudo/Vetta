@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from "react";
-import { A, Avatar, Icon, Logo, Sheet } from "./ui";
+import { A, Avatar, Icon, Logo, Sheet, formatDate } from "./ui";
 import { go } from "../router";
 import { EARN, config } from "../config";
 import { DEMO } from "../lib/api";
-import { useAuth } from "../lib/auth";
+import { useAuth, useMyEntry } from "../lib/auth";
 
 type NavItem = { page: string; label: string; icon: string; show: boolean };
 
@@ -24,13 +24,15 @@ export function useNav(): NavItem[] {
 
 export function Shell({ page, children, immersive }: { page: string; children: React.ReactNode; immersive?: boolean }) {
   const { user } = useAuth();
+  const entry = useMyEntry();
+  const needsEntry = user?.role === "creator" && entry === null;
   const nav = useNav().filter((n) => n.show);
   const [menu, setMenu] = useState(false); const [join, setJoin] = useState(false);
   useEffect(() => { setMenu(false); setJoin(false); }, [page]);
   const canBack = page !== "home";
   const back = () => { if (window.history.length > 1) window.history.back(); else go("home"); };
   const on = (p: string) => page === p || (p === "me" && (page === "u" && false));
-  const plus = user?.role === "creator" ? { page: "upload", label: "Upload" } : user?.role === "brand" ? { page: "campaign", label: "Post a campaign" } : { page: "enter", label: `Enter ${config.drop}` };
+  const plus = needsEntry ? { page: "enter", label: `Finish my ${config.drop} entry` } : user?.role === "creator" ? { page: "upload", label: "Upload" } : user?.role === "brand" ? { page: "campaign", label: "Post a campaign" } : { page: "enter", label: `Enter ${config.drop}` };
 
   return (
     <div className={`shell ${immersive ? "shell--immersive" : ""} ${DEMO ? "has-flag" : ""}`}>
@@ -41,7 +43,7 @@ export function Shell({ page, children, immersive }: { page: string; children: R
         {!user && (
           <div className="join-box">
             <p className="join-box__t">Join Vetta</p>
-            <A page="enter" className="btn btn--brand btn--block"><Icon name="star" size={18} /> Sign up as a creator</A>
+            <A page="signup" arg="creator" className="btn btn--brand btn--block"><Icon name="star" size={18} /> Sign up as a creator</A>
             <A page="signup" arg="brand" className="btn btn--ghost btn--block"><Icon name="brands" size={18} /> Sign up as a brand</A>
             <p className="join-box__login">Have an account? <A page="login">Log in</A></p>
           </div>
@@ -54,7 +56,7 @@ export function Shell({ page, children, immersive }: { page: string; children: R
           ))}
         </nav>
         {user && <A page={plus.page} className="btn btn--brand btn--block"><Icon name="plus" size={20} /> {plus.label}</A>}
-        {user?.role === "creator" && <A page="enter" className="btn btn--ghost btn--block">Enter {config.drop}</A>}
+        {user?.role === "creator" && !needsEntry && <A page="enter" className="btn btn--ghost btn--block">{config.drop} status</A>}
         <div className="side__foot">
           {user && (
             <A page="settings" className="side__me">
@@ -78,6 +80,7 @@ export function Shell({ page, children, immersive }: { page: string; children: R
 
       <div className="stage">
         {canBack && <div className="backbar"><button className="backbtn" onClick={back}><Icon name="back" size={18} /> Back</button></div>}
+        {needsEntry && page !== "enter" && <EntryNudge float={immersive} />}
         {children}
       </div>
 
@@ -93,17 +96,31 @@ export function Shell({ page, children, immersive }: { page: string; children: R
         <ul className="menu">
           {nav.map((n) => <li key={n.page}><A page={n.page} className={on(n.page) ? "is-on" : ""}><Icon name={n.icon} /> {n.label}</A></li>)}
           <li><A page="settings"><Icon name="settings" /> Settings</A></li>
-          {!user && <><li><A page="enter"><Icon name="star" /> Sign up as a creator</A></li><li><A page="signup" arg="brand"><Icon name="brands" /> Sign up as a brand</A></li><li><A page="login"><Icon name="user" /> Log in</A></li></>}
+          {!user && <><li><A page="signup" arg="creator"><Icon name="star" /> Sign up as a creator</A></li><li><A page="signup" arg="brand"><Icon name="brands" /> Sign up as a brand</A></li><li><A page="login"><Icon name="user" /> Log in</A></li></>}
           <li><A page="terms"><Icon name="flag" /> Terms and privacy</A></li>
         </ul>
       </Sheet>
       <Sheet open={join} onClose={() => setJoin(false)} title="Join Vetta">
         <div className="join-pick">
-          <A page="enter"><Icon name="star" size={26} /><b>Sign up as a creator</b><span>Enter Drops, build your profile, earn from paid gigs.</span></A>
+          <A page="signup" arg="creator"><Icon name="star" size={26} /><b>Sign up as a creator</b><span>Free account in a minute. Then send your Drop entry to get vetted.</span></A>
           <A page="signup" arg="brand"><Icon name="brands" size={26} /><b>Sign up as a brand</b><span>Find vetted creators, post campaigns, brief Vetta.</span></A>
         </div>
         <p className="join-box__login">Have an account? <A page="login">Log in</A></p>
       </Sheet>
+    </div>
+  );
+}
+
+/** Shown on every page to a creator who hasn't sent their Drop entry: their profile stays hidden until they do. */
+function EntryNudge({ float }: { float?: boolean }) {
+  return (
+    <div className={`nudge ${float ? "nudge--float" : ""}`} role="status">
+      <span className="nudge__dot" aria-hidden="true" />
+      <div className="nudge__txt">
+        <b>Your profile is hidden.</b>
+        <span>Send your {config.drop} entry to go public. About 5 minutes. Closes {formatDate(config.entriesClose)}.</span>
+      </div>
+      <A page="enter" className="btn btn--brand btn--sm">Finish my entry</A>
     </div>
   );
 }

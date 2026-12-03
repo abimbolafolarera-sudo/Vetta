@@ -722,3 +722,17 @@ button.arow:hover { background: var(--surface); }
 .review{max-width:720px;margin:0 auto 14px}.checklist{list-style:none;margin:.6rem 0;padding:0;display:grid;gap:6px}
 .checklist li{display:flex;align-items:center;gap:8px;font-size:.92rem}.checklist li a{font-weight:700;text-decoration:underline;text-underline-offset:2px}
 .checklist li.is-done{color:var(--text-3)}.checklist li.is-done svg{color:var(--ok)}
+
+/* ---------- "finish your entry" prompt for creators without a Drop entry ---------- */
+.nudge { position: sticky; top: var(--flag, 0px); z-index: 30; display: flex; align-items: center; gap: 10px; margin: 0 auto; max-width: 980px; padding: 10px 12px 10px 14px; background: var(--accent); color: var(--accent-ink); border-radius: 0 0 16px 16px; box-shadow: 0 6px 20px rgba(20,18,16,.18); }
+.nudge__dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--accent-ink); animation: nudge-pulse 1.6s ease-in-out infinite; }
+.nudge__txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; font-size: .8rem; line-height: 1.3; }
+.nudge__txt b { font-size: .9rem; }
+.nudge .btn { flex: none; background: var(--accent-ink); color: #FBFAF8; }
+.nudge--float { position: fixed; left: 12px; right: 12px; top: calc(var(--flag, 0px) + 62px); z-index: 60; border-radius: 16px; max-width: 560px; margin: 0 auto; }
+@media (min-width: 901px) { .nudge--float { left: calc(var(--side) + 24px); right: 24px; top: calc(var(--flag, 0px) + 16px); } }
+@media (max-width: 900px) { .nudge:not(.nudge--float) { top: calc(var(--flag, 0px) + 56px); } }
+@keyframes nudge-pulse { 50% { transform: scale(.6); opacity: .5; } }
+@media (prefers-reduced-motion: reduce) { .nudge__dot { animation: none; } }
+.steps-bar--two li { flex: 1; }
+.draft-note { font-size: .8rem; color: var(--text-3); margin: 0; }
