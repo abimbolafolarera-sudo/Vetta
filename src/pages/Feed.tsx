@@ -32,13 +32,13 @@ export default function Feed() {
 
   const items: Item[] = useMemo(() => {
     const vs = (videos ?? []).map((v) => ({ kind: "video" as const, v }));
-    const out: Item[] = [{ kind: "house", key: "drop" }];
+    const out: Item[] = user ? [{ kind: "house", key: "drop" }] : [{ kind: "house", key: "hello" }, { kind: "house", key: "drop" }];
     vs.forEach((x, i) => { out.push(x); if (i === 1) out.push({ kind: "house", key: "tasks" }); if (i === 4) out.push({ kind: "house", key: "learn" }); if (i === 6) out.push({ kind: "house", key: "brands" }); });
     if (vs.length < 2) out.push({ kind: "house", key: "tasks" });
     if (vs.length < 5) out.push({ kind: "house", key: "learn" });
     if (vs.length < 7) out.push({ kind: "house", key: "brands" });
     return out;
-  }, [videos]);
+  }, [videos, user?.id]);
 
   useEffect(() => {
     const root = ref.current; if (!root) return;
@@ -82,7 +82,7 @@ export default function Feed() {
         <A page="learn">Learn</A>
         <A page="about">About</A>
       </nav>
-      {hint && (
+      {hint && !(items[active]?.kind === "house" && (items[active] as any).key === "hello") && (
         <button className="swipe-hint" onClick={() => scrollTo(1)} aria-label="Next post">
           <span className="swipe-hint__chev" aria-hidden="true"><Icon name="up" size={22} /><Icon name="up" size={22} /></span>
           <span className="swipe-hint__m">Swipe up for more</span><span className="swipe-hint__d">Scroll or press the down arrow for more</span>
@@ -94,10 +94,10 @@ export default function Feed() {
           if (it.kind === "house") return (
             <section key={it.key} className={`post ${isOn ? "is-on" : ""}`} data-i={i} aria-label="Vetta post">
               <div className="post__frame"><House k={it.key} active={isOn} signedIn={!!user} /></div>
-              <div className="rail-actions">
+              {it.key !== "hello" && <div className="rail-actions">
                 <A page="about" className="ra__avatar" ariaLabel="Vetta"><Mark size={46} /></A>
                 <button className="ra" onClick={() => share(window.location.href.split("#")[0], `Vetta ${config.drop} is open.`)}><span className="ra__i"><Icon name="share" /></span><span>Share</span></button>
-              </div>
+              </div>}
             </section>
           );
           const v = it.v; const o = owners[v.owner_id];
@@ -142,6 +142,21 @@ export default function Feed() {
 
 /* ---------- Vetta's own posts: motion drawn in code ---------- */
 function House({ k, active, signedIn }: { k: string; active: boolean; signedIn: boolean }) {
+  if (k === "hello") return (
+    <div className="house house--hello">
+      <div className="orbs" aria-hidden="true"><span /><span /><span /></div>
+      <div className="house__mark"><Mark size={72} draw={active} /></div>
+      <h1 className="house__title hello__title">Only proven creators get in.</h1>
+      <p className="house__sub hello__sub">Vetted means a real person reviews every creator's work, for creativity, reliability and results, before any brand can hire them.</p>
+      <p className="hello__global"><Icon name="explore" size={16} /> Built in Africa. For brands and creators everywhere.</p>
+      <div className="who">
+        <button className="who__row" onClick={() => go("brief")}><Icon name="brands" size={22} /><span><b>I'm a brand or marketing lead</b><small>Send a brief. Get matched with proven creators in seconds.</small></span><Icon name="up" size={18} /></button>
+        <button className="who__row" onClick={() => go(signedIn ? "enter" : "signup", signedIn ? undefined : "creator")}><Icon name="star" size={22} /><span><b>I'm a creator</b><small>Apply with one video. Get selected, get booked.</small></span><Icon name="up" size={18} /></button>
+        <button className="who__row" onClick={() => go("earn")}><Icon name="earn" size={22} /><span><b>I want paid tasks</b><small>{EARN.name}: tasks from live campaigns, open to everyone.</small></span><Icon name="up" size={18} /></button>
+      </div>
+      <p className="hello__more"><Icon name="up" size={16} /> Swipe up to see creators' work</p>
+    </div>
+  );
   if (k === "drop") return (
     <div className="house house--drop">
       <div className="orbs" aria-hidden="true"><span /><span /><span /></div>
