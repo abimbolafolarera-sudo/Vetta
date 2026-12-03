@@ -235,7 +235,7 @@ function EntryForm({ uid, name }: { uid: string; name: string }) {
         {step === 1 && <>
           <Field label="Your entry video (Google Drive link)" error={errors.showcase} hint="Your creative video portfolio, made just for Vetta, in your most creative way. No brand work yet? Make something original that shows what you can do.">
             <input type="url" placeholder="https://drive.google.com/…" value={f.showcase_url} onChange={(e) => set("showcase_url", e.target.value)} aria-label="Google Drive link to your entry video" />
-            <small className="muted">Upload your video to Google Drive, open Share, set General access to <b>Anyone with the link</b>, then copy the link here. Don't post it on TikTok, Instagram or YouTube: your entry premieres on Vetta.</small>
+            <p className="field__hint" style={{ margin: "8px 0 0" }}>Upload your video to Google Drive, open Share, set General access to <b>Anyone with the link</b>, then copy the link here. Don't post it on TikTok, Instagram or YouTube: your entry premieres on Vetta.</p>
           </Field>
           <Field label="The idea behind it" id="esn" error={errors.showcase_note} hint="A sentence or two: what you made and why."><textarea id="esn" rows={2} value={f.showcase_note} onChange={(e) => set("showcase_note", e.target.value)} /></Field>
           <Field label="Past work" hint="At least one link, up to five. Your own posts count. Add the brand and your best result where you have them." error={errors.work}>
