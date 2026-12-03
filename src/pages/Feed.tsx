@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { A, Avatar, Countdown, Icon, Mark, Sheet, Verified, compact, share, toast } from "../components/ui";
 import { Player } from "../components/Video";
-import { EARN, config, nicheName, TASK_TYPES } from "../config";
+import { EARN, FORMATS, config, nicheName, TASK_TYPES } from "../config";
 import { feedVideos, getProfilesByIds, myLikes, toggleLike } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import type { Profile, Video } from "../lib/types";
@@ -97,7 +97,7 @@ export default function Feed() {
           const isOn = i === active;
           if (it.kind === "house") return (
             <section key={it.key} className={`post ${isOn ? "is-on" : ""}`} data-i={i} aria-label="Vetta post">
-              <div className="post__frame"><House k={it.key} active={isOn} signedIn={!!user} /></div>
+              <div className="post__frame"><House k={it.key} active={isOn} signedIn={!!user} wall={it.key === "hello" ? (videos ?? []).filter((v) => v.playback_url).slice(0, 6) : undefined} /></div>
               {it.key !== "hello" && <div className="rail-actions">
                 <A page="about" className="ra__avatar" ariaLabel="Vetta"><Mark size={46} /></A>
                 <button className="ra" onClick={() => share(window.location.href.split("#")[0], `Vetta ${config.drop} is open.`)}><span className="ra__i"><Icon name="share" /></span><span>Share</span></button>
@@ -145,10 +145,10 @@ export default function Feed() {
 }
 
 /* ---------- Vetta's own posts: motion drawn in code ---------- */
-function House({ k, active, signedIn }: { k: string; active: boolean; signedIn: boolean }) {
+function House({ k, active, signedIn, wall }: { k: string; active: boolean; signedIn: boolean; wall?: Video[] }) {
   if (k === "hello") return (
     <div className="house house--hello">
-      <div className="orbs" aria-hidden="true"><span /><span /><span /></div>
+      <VideoWall videos={wall ?? []} active={active} />
       <div className="house__mark"><Mark size={72} draw={active} /></div>
       <h1 className="house__title hello__title">Only proven creators get in.</h1>
       <p className="house__sub hello__sub">Vetted means a real person reviews every creator's work, for creativity, reliability and results, before any brand can hire them.</p>
@@ -213,6 +213,28 @@ function TasksHouse({ active }: { active: boolean }) {
       <p className="house__amt">${amt.toFixed(2)}<small>example payout</small></p>
       <h2 className="house__title house__title--sm">Not vetted yet? Earn here. Vetted? Earn here too.</h2>
       <div className="house__ctas"><button className="btn btn--white" onClick={() => go("earn")}>See paid gigs</button></div>
+    </div>
+  );
+}
+
+/* Behind the welcome card: three slow columns of creator videos, playing silently.
+   Real posts from vetted creators first; format tiles fill any gaps until there are enough. */
+function VideoWall({ videos, active }: { videos: Video[]; active: boolean }) {
+  const tiles: ({ v: Video } | { f: string })[] = [];
+  for (let i = 0; i < 9; i++) tiles.push(videos[i] ? { v: videos[i] } : { f: FORMATS[i % FORMATS.length] });
+  const cols = [0, 1, 2].map((c) => tiles.filter((_, i) => i % 3 === c));
+  return (
+    <div className="vwall" aria-hidden="true">
+      {cols.map((col, c) => (
+        <div key={c} className={`vwall__col vwall__col--${c}`}>
+          {col.map((t, i) => (
+            <div key={i} className="vwall__tile">
+              {"v" in t ? <Player v={t.v} active={active} muted fit="cover" /> : <div className="vwall__fmt"><span className="vwall__play" /><b>{t.f}</b></div>}
+            </div>
+          ))}
+        </div>
+      ))}
+      <div className="vwall__fade" />
     </div>
   );
 }
