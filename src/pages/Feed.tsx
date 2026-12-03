@@ -227,10 +227,20 @@ function WallClip({ v, active }: { v: Video; active: boolean }) {
   const url = v.playback_url ?? "";
   const pre: Promise<string | null> | undefined = (window as any).__vwall?.[url];
   const [src, setSrc] = useState<string | undefined>(pre ? undefined : url);
+  // Phones that block silent autoplay (iPhone Low Power Mode, data saver) get an animated image of the same clip instead.
+  const still = url.endsWith(".mp4") && url.includes("/showcase/") ? url.replace(/\.mp4$/, ".webp") : "";
+  const [blocked, setBlocked] = useState(false);
   // Clips fetched early by index.html play from memory as soon as they arrive; anything else streams as usual.
   useEffect(() => { if (!pre) return; let on = true; pre.then((b) => { if (on) setSrc(b ?? url); }); return () => { on = false; }; }, [url]);
-  useEffect(() => { const el = ref.current; if (!el || !src) return; el.muted = true; const p = el.play(); if (p) p.catch(() => {}); }, [src]);
+  useEffect(() => {
+    const el = ref.current; if (!el || !src) return;
+    el.muted = true; el.defaultMuted = true; el.setAttribute("muted", ""); el.setAttribute("playsinline", "");
+    const p = el.play(); if (p) p.catch(() => still && setBlocked(true));
+    const t = window.setTimeout(() => { if (el.paused && still) setBlocked(true); }, 1500);
+    return () => window.clearTimeout(t);
+  }, [src]);
   if (url.includes(".m3u8")) return <Player v={v} active={active} muted fit="cover" />;
+  if (blocked) return <img src={still} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />;
   return <video ref={ref} src={src} poster={v.thumbnail_url ?? undefined} muted autoPlay loop playsInline preload="auto" disablePictureInPicture />;
 }
 function VideoWall({ videos, active }: { videos: Video[]; active: boolean }) {
