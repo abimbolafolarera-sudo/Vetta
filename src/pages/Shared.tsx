@@ -264,7 +264,7 @@ export function BriefForm({ creator, onDone }: { creator?: Profile | null; onDon
       <Field label="Timeline" error={errors.timeline}><Chips name="Timeline" max={1} options={TIMELINES.map((b) => ({ value: b, label: b }))} value={f.timeline ? [f.timeline] : []} onChange={(v) => set("timeline", v[0] ?? "")} /></Field>
       <div className="row2">
         <Field label="Where they'll work"><Chips name="Where" max={1} options={WHERE} value={[f.work_mode]} onChange={(v) => set("work_mode", v[0] ?? "remote")} /></Field>
-        <Field label="Your city" id="bci" optional><input id="bci" value={f.city} onChange={(e) => set("city", e.target.value)} placeholder="e.g. Lagos" /></Field>
+        <Field label="Your city" id="bci" optional><input id="bci" value={f.city} onChange={(e) => set("city", e.target.value)} placeholder="e.g. London, Nairobi or Toronto" /></Field>
       </div>
       <div className="row2">
         <Field label="Company or brand" id="bco" error={errors.company}><input id="bco" value={f.company} onChange={(e) => set("company", e.target.value)} /></Field>

@@ -189,9 +189,9 @@ export function Settings() {
         </div>
         <Field label="Bio" id="sb"><textarea id="sb" rows={3} maxLength={220} value={f.bio} onChange={(e) => set("bio", e.target.value)} /></Field>
         <div className="row3">
-          <Field label="City" id="scity"><input id="scity" value={f.city ?? ""} onChange={(e) => set("city", e.target.value)} placeholder="e.g. Port Harcourt" /></Field>
-          <Field label="State or region" id="sreg"><input id="sreg" value={f.region ?? ""} onChange={(e) => set("region", e.target.value)} placeholder="e.g. Rivers State" /></Field>
-          <Field label="Country" id="scountry"><input id="scountry" value={f.country ?? ""} onChange={(e) => set("country", e.target.value)} /></Field>
+          <Field label="City" id="scity"><input id="scity" value={f.city ?? ""} onChange={(e) => set("city", e.target.value)} placeholder="e.g. London, Nairobi or Toronto" /></Field>
+          <Field label="State or region" id="sreg"><input id="sreg" value={f.region ?? ""} onChange={(e) => set("region", e.target.value)} placeholder="e.g. Ontario, California or Lagos State" /></Field>
+          <Field label="Country" id="scountry"><input id="scountry" value={f.country ?? ""} onChange={(e) => set("country", e.target.value)} placeholder="e.g. United Kingdom" autoComplete="country-name" /></Field>
         </div>
         {user.role === "creator" && <>
           <Field label="How you work" hint="Brands filter by this when they need someone in person.">

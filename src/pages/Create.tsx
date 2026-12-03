@@ -219,8 +219,8 @@ function EntryForm({ uid, name }: { uid: string; name: string }) {
       <form className="card" onSubmit={submit} noValidate>
         {step === 0 && <>
           <div className="row2">
-            <Field label="City" id="eci" error={errors.city}><input id="eci" value={f.city} onChange={(e) => set("city", e.target.value)} placeholder="e.g. Ibadan" autoComplete="address-level2" /></Field>
-            <Field label="Country" id="ec" error={errors.country}><input id="ec" value={f.country} onChange={(e) => set("country", e.target.value)} autoComplete="country-name" /></Field>
+            <Field label="City" id="eci" error={errors.city}><input id="eci" value={f.city} onChange={(e) => set("city", e.target.value)} placeholder="e.g. London, Nairobi or Toronto" autoComplete="address-level2" /></Field>
+            <Field label="Country" id="ec" error={errors.country}><input id="ec" value={f.country} onChange={(e) => set("country", e.target.value)} placeholder="e.g. United Kingdom" autoComplete="country-name" /></Field>
           </div>
           <Field label="Your handles" id="eh" error={errors.handles} hint="For example: TikTok @you, Instagram @you"><input id="eh" value={f.handles} onChange={(e) => set("handles", e.target.value)} /></Field>
           <Field label="Creator category" error={errors.tier} hint="Based on your biggest account. Every category can get in: we vet creativity, not follower count.">

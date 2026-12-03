@@ -191,7 +191,7 @@ export function CampaignNew() {
               {([["remote", "Remote"], ["onsite", "On-site"], ["hybrid", "Remote or on-site"]] as const).map(([v, l]) => <label key={v} className={`radio ${f.location_mode === v ? "is-on" : ""}`}><input type="radio" checked={f.location_mode === v} onChange={() => set("location_mode", v)} /> {l}</label>)}
             </div>
           </Field>
-          {f.location_mode !== "remote" && <Field label="City" id="cc" error={errors.location_city}><input id="cc" value={f.location_city} onChange={(e) => set("location_city", e.target.value)} placeholder="e.g. Lagos" /></Field>}
+          {f.location_mode !== "remote" && <Field label="City" id="cc" error={errors.location_city}><input id="cc" value={f.location_city} onChange={(e) => set("location_city", e.target.value)} placeholder="e.g. London, Nairobi or Toronto" /></Field>}
           <Field label="How many creators" id="cs"><input id="cs" inputMode="numeric" value={f.slots ?? ""} onChange={(e) => set("slots", Number(e.target.value.replace(/\D/g, "")) || null)} /></Field>
         </section>
 
