@@ -34,8 +34,8 @@ export default function Feed() {
 
   const items: Item[] = useMemo(() => {
     const vs = (videos ?? []).map((v) => ({ kind: "video" as const, v }));
-    // Newcomers (and the Vetta team, to check it) open on the "what is Vetta" card; members open on the Drop.
-    const out: Item[] = user && user.role !== "admin" ? [{ kind: "house", key: "drop" }] : [{ kind: "house", key: "hello" }, { kind: "house", key: "drop" }];
+    // Everyone opens on the "what is Vetta" card, then the Drop.
+    const out: Item[] = [{ kind: "house", key: "hello" }, { kind: "house", key: "drop" }];
     if (videos === null) return out; // show Vetta's own cards straight away; videos fill in when they arrive
     vs.forEach((x, i) => { out.push(x); if (i === 1) out.push({ kind: "house", key: "tasks" }); if (i === 4) out.push({ kind: "house", key: "learn" }); if (i === 6) out.push({ kind: "house", key: "brands" }); });
     if (vs.length < 2) out.push({ kind: "house", key: "tasks" });
