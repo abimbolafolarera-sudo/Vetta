@@ -2,15 +2,16 @@ import { useEffect, useMemo, useState } from "react";
 import { A, Avatar, Field, Icon, Loading, Sheet, Verified, formatDate, timeAgo, toast } from "../components/ui";
 import { Player, Thumb } from "../components/Video";
 import { NICHES, TASK_TYPES, nicheName } from "../config";
-import { admin, getProfilesByIds, toCSV } from "./../lib/api";
+import { admin, getProfilesByIds, toCSV, type ShareStat } from "./../lib/api";
+import { slugifyRef } from "../lib/ref";
 import { useAuth } from "../lib/auth";
 import type { AccountStatus, Brief, Conversation, Entry, Message, Profile, Report, Resource, Settings, Task, TaskSubmission, Video } from "../lib/types";
 import { gigPlace } from "./Earn";
 import { ThreadView } from "./Inbox";
 import { Gate } from "./Create";
 
-type Tab = "overview" | "entries" | "users" | "videos" | "briefs" | "tasks" | "learn" | "messages" | "reports" | "settings";
-const TABS: [Tab, string, string][] = [["overview", "Overview", "grid"], ["entries", "Entries", "star"], ["users", "Users", "user"], ["videos", "Videos", "upload"],
+type Tab = "overview" | "entries" | "share" | "users" | "videos" | "briefs" | "tasks" | "learn" | "messages" | "reports" | "settings";
+const TABS: [Tab, string, string][] = [["overview", "Overview", "grid"], ["entries", "Entries", "star"], ["share", "Share links", "share"], ["users", "Users", "user"], ["videos", "Videos", "upload"],
   ["briefs", "Briefs", "brands"], ["tasks", "Campaigns", "earn"], ["learn", "Learn", "learn"], ["messages", "Messages", "inbox"], ["reports", "Reports", "flag"], ["settings", "Settings", "settings"]];
 
 export default function Admin() {
@@ -24,6 +25,7 @@ export default function Admin() {
       <nav className="atabs" role="tablist">{TABS.map(([t, l, i]) => <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? "is-on" : ""} onClick={() => setTab(t)}><Icon name={i} size={18} /> {l}</button>)}</nav>
       {tab === "overview" && <Overview go={setTab} />}
       {tab === "entries" && <Entries />}
+      {tab === "share" && <ShareLinks />}
       {tab === "users" && <Users />}
       {tab === "videos" && <Videos />}
       {tab === "briefs" && <Briefs />}
@@ -60,8 +62,10 @@ function Entries() {
   const [videos, setVideos] = useState<Record<string, Video>>({});
   const [filter, setFilter] = useState<Entry["status"] | "all">("all");
   const [open, setOpen] = useState<Entry | null>(null);
+  const [refs, setRefs] = useState<Record<string, string>>({});
   const load = async () => {
     const e = await admin.entries(); setRows(e); setPeople(await getProfilesByIds(e.map((x) => x.user_id)));
+    admin.referrals().then(setRefs).catch(() => {});
     const vs = await admin.videos(); setVideos(Object.fromEntries(vs.map((v) => [v.id, v])));
   };
   useEffect(() => { load(); }, []);
@@ -77,16 +81,55 @@ function Entries() {
       {!shown.length && <p className="muted">No entries here yet. Share the Drop link in UGC communities.</p>}
       <ul className="arows">{shown.map((e) => { const p = people[e.user_id]; return (
         <li key={e.id}><button className="arow" onClick={() => setOpen(e)}>
-          <Avatar p={p} size={36} /><span className="arow__main"><b>{p?.display_name ?? "Unknown"}</b><small>{e.country} | {e.niches.map(nicheName).join(", ")}</small></span>
+          <Avatar p={p} size={36} /><span className="arow__main"><b>{p?.display_name ?? "Unknown"}</b><small>{e.country} | {e.niches.map(nicheName).join(", ")}{refs[e.user_id] ? ` | via ${refs[e.user_id]}` : ""}</small></span>
           <span className="muted">{timeAgo(e.created_at)}</span><span className={`status status--${e.status}`}>{e.status}</span><span className="arow__score">{total(e) ? `${total(e)}/15` : "Unscored"}</span>
         </button></li>
       ); })}</ul>
-      <Sheet open={!!open} onClose={() => setOpen(null)} title="Entry">{open && <EntryDetail e={open} p={people[open.user_id]} v={open.showcase_video_id ? videos[open.showcase_video_id] : undefined} onChange={async () => { await load(); setOpen(null); }} />}</Sheet>
+      <Sheet open={!!open} onClose={() => setOpen(null)} title="Entry">{open && <EntryDetail e={open} via={refs[open.user_id]} p={people[open.user_id]} v={open.showcase_video_id ? videos[open.showcase_video_id] : undefined} onChange={async () => { await load(); setOpen(null); }} />}</Sheet>
     </section>
   );
 }
 
-function EntryDetail({ e, p, v, onChange }: { e: Entry; p?: Profile; v?: Video; onChange: () => void }) {
+/* ---------- share links ---------- */
+function ShareLinks() {
+  const [rows, setRows] = useState<ShareStat[] | null>(null);
+  const [name, setName] = useState(""); const [slug, setSlug] = useState(""); const [busy, setBusy] = useState(false);
+  const load = () => admin.shareStats().then(setRows).catch((e) => { toast(e.message); setRows([]); });
+  useEffect(() => { load(); }, []);
+  const link = (s: string) => `${location.origin}/enter?ref=${s}`;
+  const copy = async (s: string) => { try { await navigator.clipboard.writeText(link(s)); toast("Link copied"); } catch { toast(link(s)); } };
+  async function add(ev: React.FormEvent) {
+    ev.preventDefault(); const s = slug || slugifyRef(name.trim().split(/\s+/)[0] ?? "");
+    if (!name.trim()) return toast("Add the sharer's name.");
+    setBusy(true); try { await admin.addShareLink(s, name.trim()); setName(""); setSlug(""); await load(); await copy(s); } catch (e: any) { toast(e.message); } finally { setBusy(false); }
+  }
+  if (!rows) return <Loading />;
+  const tot = rows.reduce((a, r) => ({ c: a.c + r.creators, b: a.b + r.brands, e: a.e + r.entries, v: a.v + r.vetted }), { c: 0, b: 0, e: 0, v: 0 });
+  return (
+    <section>
+      <p className="muted" style={{ maxWidth: "60ch" }}>Give everyone who shares Vetta in their community their own link. Anyone who signs up through it is counted here, and their entry shows who brought them.</p>
+      <form className="card share-add" onSubmit={add}>
+        <Field label="Sharer's name" id="shn"><input id="shn" value={name} onChange={(e) => { setName(e.target.value); setSlug(slugifyRef(e.target.value.trim().split(/\s+/)[0] ?? "")); }} placeholder="e.g. Tolu Adeyemi" /></Field>
+        <Field label="Link name" id="shs" hint={slug ? link(slug) : "Short and easy to type. Letters, numbers and dashes."}><input id="shs" value={slug} onChange={(e) => setSlug(slugifyRef(e.target.value))} placeholder="e.g. tolu" /></Field>
+        <button className="btn btn--brand" disabled={busy}>{busy ? "Creating…" : "Create link and copy"}</button>
+      </form>
+      {rows.length > 0 && <p className="muted small">All links: {tot.c} creators, {tot.b} brands, {tot.e} entries, {tot.v} vetted.</p>}
+      {!rows.length && <p className="muted">No share links yet. Create one for each person sharing Vetta.</p>}
+      <ul className="arows">{rows.map((r) => (
+        <li key={r.slug}><div className="arow share-row">
+          <span className="arow__main"><b>{r.name ?? r.slug}</b><small>{r.name ? `/enter?ref=${r.slug}` : `Not in your list yet: someone shared ?ref=${r.slug}. Create a link named "${r.slug}" to give it a name.`}</small></span>
+          <span className="share-nums"><span><b>{r.creators}</b> creators</span><span><b>{r.brands}</b> brands</span><span><b>{r.entries}</b> entries</span><span><b>{r.vetted}</b> vetted</span></span>
+          <span className="row-btns">
+            <button className="btn btn--soft btn--sm" onClick={() => copy(r.slug)}>Copy link</button>
+            {r.name && <button className="link-btn" onClick={async () => { if (!confirm(`Delete ${r.name}'s link? Sign-ups already counted stay counted.`)) return; await admin.deleteShareLink(r.slug); load(); }}>Delete</button>}
+          </span>
+        </div></li>
+      ))}</ul>
+    </section>
+  );
+}
+
+function EntryDetail({ e, p, v, via, onChange }: { e: Entry; p?: Profile; v?: Video; via?: string; onChange: () => void }) {
   const [x, setX] = useState(e); const [busy, setBusy] = useState(false);
   const act = async (fn: () => Promise<any>, msg: string) => { setBusy(true); try { await fn(); toast(msg); onChange(); } catch (err: any) { toast(err.message); } finally { setBusy(false); } };
   const score = async (k: "score_craft" | "score_creativity" | "score_proof", n: number) => { setX({ ...x, [k]: n }); await admin.updateEntry(e.id, { [k]: n }); };
@@ -98,6 +141,7 @@ function EntryDetail({ e, p, v, onChange }: { e: Entry; p?: Profile; v?: Video; 
           {p && <A page="u" arg={p.handle} className="entry__who"><Avatar p={p} size={44} /><span><b>{p.display_name}</b><small>@{p.handle} | {p.email}</small></span></A>}
           <dl className="facts">
             <div><dt>Based in</dt><dd>{[e.city, e.country].filter(Boolean).join(", ")}</dd></div>
+            {via && <div><dt>Came from</dt><dd>{via}'s share link</dd></div>}
             <div><dt>Handles</dt><dd>{e.handles}</dd></div>{e.level && <div><dt>Level</dt><dd>{e.level}</dd></div>}
             <div><dt>Formats</dt><dd>{e.formats.join(", ")}</dd></div>
             {e.brands_worked && <div><dt>Brands</dt><dd>{e.brands_worked}</dd></div>}

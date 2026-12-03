@@ -786,3 +786,11 @@ button.arow:hover { background: var(--surface); }
 @media (min-width: 901px) { .vwall__fade { background: linear-gradient(180deg, rgba(20,18,16,0) 0%, rgba(20,18,16,.2) 28%, rgba(20,18,16,.66) 46%, rgba(20,18,16,.85) 66%, rgba(20,18,16,.92) 100%); } }
 
 .house--hello .hello__title, .house--hello .hello__sub, .house--hello .hello__global { text-shadow: 0 2px 18px rgba(0,0,0,.55); }
+
+/* ---------- admin: share links ---------- */
+.share-add { display: grid; grid-template-columns: 1fr 1fr auto; gap: 12px; align-items: end; margin-bottom: 14px; }
+.share-add .field { margin: 0; }
+@media (max-width: 700px) { .share-add { grid-template-columns: 1fr; } }
+.share-row { cursor: default; flex-wrap: wrap; gap: 10px 16px; }
+.share-nums { display: flex; gap: 14px; font-size: .85rem; color: var(--text-2); }
+.share-nums b { color: var(--text); font-size: 1rem; margin-right: 3px; }

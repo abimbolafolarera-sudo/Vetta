@@ -3,6 +3,7 @@ import type {
   AccountStatus, Brief, BriefDraft, Conversation, CreatorCard, Entry, Message, Profile, Report, Resource, Role, Settings, Shortlist, Task, TaskSubmission, UpgradeReport, UpgradeStatus, Video,
 } from "./types";
 import { DEMO_PASSWORD, SEED_PROFILES, SEED_RESOURCES, SEED_TASKS, SEED_VIDEOS } from "./demo";
+import { getRef } from "./ref";
 import { config } from "../config";
 
 const URL_ = import.meta.env.VITE_SUPABASE_URL as string | undefined;
@@ -27,6 +28,7 @@ type Store = {
   conversations: Conversation[]; messages: Message[]; reports: Report[]; resources: Resource[];
   settings: { notify_email: string; from_email: string; site_url: string; drop_applied: number; drop_accepted: number; upgrade_price: string; upgrade_link: string; upgrade_amount: number; upgrade_currency: string };
   session: string | null;
+  shareLinks?: { slug: string; name: string; created_at: string }[]; referrals?: { user_id: string; slug: string; created_at: string }[];
 };
 const KEY_STORE = "vetta-preview-v8";
 const mem: { s: Store | null; blobs: Record<string, string> } = { s: null, blobs: {} };
@@ -77,9 +79,11 @@ export async function signUp(a: { email: string; password: string; role: "creato
       links: [], niches: [], formats: [], metrics: [], vetted: false, vetted_drop: null, status: "active", plan: "free",
       city: null, region: null, country: null, work_mode: null, open_to_travel: false,
       company: a.company ?? null, website: null, job_title: null, email, password: a.password });
-    s.session = s.profiles[s.profiles.length - 1].id; save(); return "in";
+    s.session = s.profiles[s.profiles.length - 1].id;
+    const ref = getRef(); if (ref) (s.referrals ??= []).push({ user_id: s.session, slug: ref, created_at: now() });
+    save(); return "in";
   }
-  const r = await sb!.auth.signUp({ email, password: a.password, options: { data: { role: a.role, display_name: a.display_name.trim(), company: a.company ?? "" }, emailRedirectTo: window.location.origin } });
+  const r = await sb!.auth.signUp({ email, password: a.password, options: { data: { role: a.role, display_name: a.display_name.trim(), company: a.company ?? "", ref: getRef() ?? "" }, emailRedirectTo: window.location.origin } });
   if (r.error) throw new Error(r.error.message);
   return r.data.session ? "in" : "confirm";
 }
@@ -549,7 +553,34 @@ async function adminCall(action: string, body: Record<string, unknown>) {
   if (r.error) throw new Error(r.error.message); return r.data;
 }
 
+export type ShareStat = { slug: string; name: string | null; created_at: string; creators: number; brands: number; entries: number; vetted: number };
 export const admin = {
+  async shareStats(): Promise<ShareStat[]> {
+    if (DEMO) {
+      requireAdmin(); const s = S(); const links = s.shareLinks ?? [], refs = s.referrals ?? [];
+      const slugs = [...links.map((l) => ({ slug: l.slug, name: l.name as string | null, created_at: l.created_at })),
+        ...[...new Set(refs.map((r) => r.slug))].filter((x) => !links.some((l) => l.slug === x)).map((x) => ({ slug: x, name: null, created_at: refs.find((r) => r.slug === x)!.created_at }))];
+      return slugs.map((l) => { const ps = refs.filter((r) => r.slug === l.slug).map((r) => s.profiles.find((p) => p.id === r.user_id)).filter(Boolean) as Profile[];
+        return { ...l, creators: ps.filter((p) => p.role === "creator").length, brands: ps.filter((p) => p.role === "brand").length,
+          entries: ps.filter((p) => s.entries.some((e) => e.user_id === p.id)).length, vetted: ps.filter((p) => p.role === "creator" && p.vetted).length };
+      }).sort((a, b) => b.created_at.localeCompare(a.created_at));
+    }
+    return (must(await sb!.rpc("admin_share_stats")) as any[]).map((r) => ({ ...r, creators: +r.creators, brands: +r.brands, entries: +r.entries, vetted: +r.vetted }));
+  },
+  async addShareLink(slug: string, name: string) {
+    if (!/^[a-z0-9][a-z0-9-]{1,29}$/.test(slug)) throw new Error("Use 2 to 30 lowercase letters, numbers or dashes for the link name.");
+    if (DEMO) { requireAdmin(); const s = S(); if ((s.shareLinks ??= []).some((l) => l.slug === slug)) throw new Error("That link name is taken."); s.shareLinks.push({ slug, name, created_at: now() }); save(); return; }
+    const r = await sb!.from("share_links").insert({ slug, name }); if (r.error?.code === "23505") throw new Error("That link name is taken."); must(r);
+  },
+  async deleteShareLink(slug: string) {
+    if (DEMO) { requireAdmin(); const s = S(); s.shareLinks = (s.shareLinks ?? []).filter((l) => l.slug !== slug); save(); return; }
+    must(await sb!.from("share_links").delete().eq("slug", slug));
+  },
+  async referrals(): Promise<Record<string, string>> {
+    if (DEMO) return Object.fromEntries((S().referrals ?? []).map((r) => [r.user_id, r.slug]));
+    const rows = must(await sb!.from("referrals").select("user_id, slug")) as { user_id: string; slug: string }[];
+    return Object.fromEntries(rows.map((r) => [r.user_id, r.slug]));
+  },
   async users(opts: { q?: string; role?: Role | "" } = {}): Promise<Profile[]> {
     const q = (opts.q ?? "").toLowerCase();
     if (DEMO) {
