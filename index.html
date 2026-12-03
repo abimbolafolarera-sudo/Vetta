@@ -31,10 +31,10 @@
         var p = location.pathname, h = location.hash;
         if (!(p === "/" || /index\.html$/.test(p)) || (h && h !== "#")) return;
         var base = "%BASE_URL%", ids = ["04","01","09","07","11","05","02","10","06"], m = window.__vwall = {};
-        function get(n) { var u = base + "showcase/ugc-" + n + ".mp4";
-          return m[u] = fetch(u).then(function (r) { return r.ok ? r.blob() : null; }).then(function (x) { return x && x.size ? URL.createObjectURL(x) : null; }).catch(function () { return null; }); }
-        var first = ids.slice(0, 6).map(get);
-        var rest = ids.slice(6); rest.forEach(function (n) { var u = base + "showcase/ugc-" + n + ".mp4"; m[u] = Promise.all(first).then(function () { return get(n); }); });
+        function get(n, low) { var u = base + "showcase/ugc-" + n + ".mp4";
+          return fetch(u, low ? { priority: "low" } : {}).then(function (r) { return r.ok ? r.blob() : null; }).then(function (x) { return x && x.size ? URL.createObjectURL(x) : null; }).catch(function () { return null; }); }
+        // Only the top row is fetched this early, so the page itself isn't held up; the rest stream in as the wall appears.
+        var top = ids.slice(0, 3).map(function (n) { var p = get(n); m[base + "showcase/ugc-" + n + ".mp4"] = p; return p; });
       } catch (e) {} })();
     </script>
   </head>
