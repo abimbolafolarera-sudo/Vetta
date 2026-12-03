@@ -150,7 +150,7 @@ function House({ k, active, signedIn, wall }: { k: string; active: boolean; sign
       <VideoWall videos={wall ?? []} active={active} />
       <div className="house__mark"><Mark size={72} draw={active} /></div>
       <h1 className="house__title hello__title">Creators brands can bank on.</h1>
-      <p className="house__sub hello__sub">Every creator is reviewed by a real person for creativity, reliability and results. No more guessing who'll deliver.</p>
+      <p className="house__sub hello__sub">Every creator is reviewed for creativity, reliability and results. No more guessing who'll deliver.</p>
       <p className="hello__global"><Icon name="explore" size={16} /> Built in Africa. Booked everywhere.</p>
       <div className="who">
         <button className="who__row" onClick={() => go("brief")}><Icon name="brands" size={22} /><span><b>I run campaigns</b><small>Brief once. Get proven creators matched in seconds.</small></span><Icon name="up" size={18} /></button>
