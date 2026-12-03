@@ -12,7 +12,7 @@ type Item = { kind: "house"; key: string } | { kind: "video"; v: Video };
 const reduced = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 export default function Feed() {
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const [videos, setVideos] = useState<Video[] | null>(null);
   const [owners, setOwners] = useState<Record<string, Profile>>({});
   const [likes, setLikes] = useState<Set<string>>(new Set());
@@ -34,14 +34,15 @@ export default function Feed() {
 
   const items: Item[] = useMemo(() => {
     const vs = (videos ?? []).map((v) => ({ kind: "video" as const, v }));
-    const out: Item[] = user ? [{ kind: "house", key: "drop" }] : [{ kind: "house", key: "hello" }, { kind: "house", key: "drop" }];
+    // Newcomers (and the Vetta team, to check it) open on the "what is Vetta" card; members open on the Drop.
+    const out: Item[] = user && user.role !== "admin" ? [{ kind: "house", key: "drop" }] : [{ kind: "house", key: "hello" }, { kind: "house", key: "drop" }];
     if (videos === null) return out; // show Vetta's own cards straight away; videos fill in when they arrive
     vs.forEach((x, i) => { out.push(x); if (i === 1) out.push({ kind: "house", key: "tasks" }); if (i === 4) out.push({ kind: "house", key: "learn" }); if (i === 6) out.push({ kind: "house", key: "brands" }); });
     if (vs.length < 2) out.push({ kind: "house", key: "tasks" });
     if (vs.length < 5) out.push({ kind: "house", key: "learn" });
     if (vs.length < 7) out.push({ kind: "house", key: "brands" });
     return out;
-  }, [videos, user?.id]);
+  }, [videos, user?.id, user?.role]);
 
   useEffect(() => {
     const root = ref.current; if (!root) return;
@@ -75,6 +76,7 @@ export default function Feed() {
   }
 
 
+  if (authLoading) return <main id="main" className="feed" aria-busy="true" />; // decide which card opens only once we know who this is
   return (
     <main id="main" className="feed-wrap">
       <nav className="feed-top" aria-label="Sections">
