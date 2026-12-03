@@ -219,13 +219,12 @@ function TasksHouse({ active }: { active: boolean }) {
 
 /* Behind the welcome card: three slow columns of creator videos, playing silently.
    Real posts from vetted creators first; format tiles fill any gaps until there are enough. */
-// Real shoot footage shown until enough vetted creators have posted (files in public/showcase/).
-const SHOWCASE = ["bts-1.mp4", "bts-2.mp4", "bts-3.mp4"].map((f, i) => ({ id: "showcase-" + i, playback_url: `${import.meta.env.BASE_URL}showcase/${f}`, caption: "", niches: [], kind: "post", status: "ready", owner_id: "", created_at: "" }) as Video);
+// Real UGC shown until enough vetted creators have posted (files in public/showcase/).
+const SHOWCASE = ["04", "01", "09", "07", "11", "05", "02", "10", "08", "12", "06", "03", "13"].map((n) => ({ id: "showcase-" + n, playback_url: `${import.meta.env.BASE_URL}showcase/ugc-${n}.mp4`, caption: "", niches: [], kind: "post", status: "ready", owner_id: "", created_at: "" }) as Video);
 function VideoWall({ videos, active }: { videos: Video[]; active: boolean }) {
-  const pool = [...videos, ...SHOWCASE].slice(0, 6);
-  const order = [0, 4, 1, 5, 2, 3]; // spread real clips across the three columns
+  const pool = [...videos, ...SHOWCASE];
   const tiles: ({ v: Video } | { f: string })[] = [];
-  for (let i = 0; i < 9; i++) { const v = pool[order[i]]; tiles.push(v ? { v } : { f: FORMATS[i % FORMATS.length] }); }
+  for (let i = 0; i < 12; i++) tiles.push(pool[i] ? { v: pool[i] } : { f: FORMATS[i % FORMATS.length] });
   const cols = [0, 1, 2].map((c) => tiles.filter((_, i) => i % 3 === c));
   return (
     <div className="vwall" aria-hidden="true">
