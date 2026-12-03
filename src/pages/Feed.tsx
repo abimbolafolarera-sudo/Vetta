@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { A, Avatar, Countdown, Icon, Loading, Mark, Sheet, Verified, compact, share, toast } from "../components/ui";
+import { A, Avatar, Countdown, Icon, Mark, Sheet, Verified, compact, share, toast } from "../components/ui";
 import { Player } from "../components/Video";
 import { EARN, config, nicheName, TASK_TYPES } from "../config";
 import { feedVideos, getProfilesByIds, myLikes, toggleLike } from "../lib/api";
@@ -26,13 +26,16 @@ export default function Feed() {
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    feedVideos().then(async (vs) => { setVideos(vs); setOwners(await getProfilesByIds(vs.map((v) => v.owner_id))); }).catch(() => setVideos([]));
+    const slow = setTimeout(() => setVideos((v) => v ?? []), 8000);
+    feedVideos().then(async (vs) => { clearTimeout(slow); setVideos(vs); setOwners(await getProfilesByIds(vs.map((v) => v.owner_id))); }).catch(() => { clearTimeout(slow); setVideos((v) => v ?? []); });
+    return () => clearTimeout(slow);
   }, []);
   useEffect(() => { myLikes().then(setLikes).catch(() => {}); }, [user?.id]);
 
   const items: Item[] = useMemo(() => {
     const vs = (videos ?? []).map((v) => ({ kind: "video" as const, v }));
     const out: Item[] = user ? [{ kind: "house", key: "drop" }] : [{ kind: "house", key: "hello" }, { kind: "house", key: "drop" }];
+    if (videos === null) return out; // show Vetta's own cards straight away; videos fill in when they arrive
     vs.forEach((x, i) => { out.push(x); if (i === 1) out.push({ kind: "house", key: "tasks" }); if (i === 4) out.push({ kind: "house", key: "learn" }); if (i === 6) out.push({ kind: "house", key: "brands" }); });
     if (vs.length < 2) out.push({ kind: "house", key: "tasks" });
     if (vs.length < 5) out.push({ kind: "house", key: "learn" });
@@ -71,7 +74,6 @@ export default function Feed() {
     try { await toggleLike(v.id, on); } catch (e: any) { toast(e.message); }
   }
 
-  if (!videos) return <main id="main" className="page"><Loading /></main>;
 
   return (
     <main id="main" className="feed-wrap">
