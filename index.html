@@ -25,6 +25,18 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%23141210'/%3E%3Crect x='7.0' y='17.5' width='8' height='8' rx='1.6' fill='%23FF6F59'/%3E%3Crect x='49.0' y='17.5' width='8' height='8' rx='1.6' fill='%23FF6F59'/%3E%3Crect x='17.5' y='28.0' width='8' height='8' rx='1.6' fill='%23FF6F59'/%3E%3Crect x='38.5' y='28.0' width='8' height='8' rx='1.6' fill='%23FF6F59'/%3E%3Crect x='28.0' y='38.5' width='8' height='8' rx='1.6' fill='%23FF6F59'/%3E%3C/svg%3E" />
+    <script>
+      /* Start downloading the welcome wall's clips while the app loads, so they play the moment it appears. */
+      (function () { try {
+        var p = location.pathname, h = location.hash;
+        if (!(p === "/" || /index\.html$/.test(p)) || (h && h !== "#")) return;
+        var base = "%BASE_URL%", ids = ["04","01","09","07","11","05","02","10","06"], m = window.__vwall = {};
+        function get(n) { var u = base + "showcase/ugc-" + n + ".mp4";
+          return m[u] = fetch(u).then(function (r) { return r.ok ? r.blob() : null; }).then(function (x) { return x && x.size ? URL.createObjectURL(x) : null; }).catch(function () { return null; }); }
+        var first = ids.slice(0, 6).map(get);
+        var rest = ids.slice(6); rest.forEach(function (n) { var u = base + "showcase/ugc-" + n + ".mp4"; m[u] = Promise.all(first).then(function () { return get(n); }); });
+      } catch (e) {} })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

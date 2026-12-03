@@ -219,19 +219,24 @@ function TasksHouse({ active }: { active: boolean }) {
 /* Behind the welcome card: three slow columns of creator videos, playing silently.
    Real posts from vetted creators first; format tiles fill any gaps until there are enough. */
 // Real UGC shown until enough vetted creators have posted (files in public/showcase/).
-const SHOWCASE = ["04", "01", "09", "07", "11", "05", "02", "10", "08", "12", "06", "03", "13"].map((n) => ({ id: "showcase-" + n, playback_url: `${import.meta.env.BASE_URL}showcase/ugc-${n}.mp4`, thumbnail_url: `${import.meta.env.BASE_URL}showcase/ugc-${n}.jpg`, caption: "", niches: [], kind: "post", status: "ready", owner_id: "", created_at: "" }) as Video);
+const SHOWCASE = ["04", "01", "09", "07", "11", "05", "02", "10", "06"].map((n) => ({ id: "showcase-" + n, playback_url: `${import.meta.env.BASE_URL}showcase/ugc-${n}.mp4`, thumbnail_url: `${import.meta.env.BASE_URL}showcase/ugc-${n}.jpg`, caption: "", niches: [], kind: "post", status: "ready", owner_id: "", created_at: "" }) as Video);
 
 /** A wall tile: plain MP4s start on their own straight away (poster first, so it's never blank); HLS posts use the player. */
 function WallClip({ v, active }: { v: Video; active: boolean }) {
   const ref = useRef<HTMLVideoElement>(null);
-  useEffect(() => { const el = ref.current; if (!el) return; el.muted = true; const p = el.play(); if (p) p.catch(() => {}); }, []);
-  if (v.playback_url && v.playback_url.includes(".m3u8")) return <Player v={v} active={active} muted fit="cover" />;
-  return <video ref={ref} src={v.playback_url ?? undefined} poster={v.thumbnail_url ?? undefined} muted autoPlay loop playsInline preload="auto" disablePictureInPicture />;
+  const url = v.playback_url ?? "";
+  const pre: Promise<string | null> | undefined = (window as any).__vwall?.[url];
+  const [src, setSrc] = useState<string | undefined>(pre ? undefined : url);
+  // Clips fetched early by index.html play from memory as soon as they arrive; anything else streams as usual.
+  useEffect(() => { if (!pre) return; let on = true; pre.then((b) => { if (on) setSrc(b ?? url); }); return () => { on = false; }; }, [url]);
+  useEffect(() => { const el = ref.current; if (!el || !src) return; el.muted = true; const p = el.play(); if (p) p.catch(() => {}); }, [src]);
+  if (url.includes(".m3u8")) return <Player v={v} active={active} muted fit="cover" />;
+  return <video ref={ref} src={src} poster={v.thumbnail_url ?? undefined} muted autoPlay loop playsInline preload="auto" disablePictureInPicture />;
 }
 function VideoWall({ videos, active }: { videos: Video[]; active: boolean }) {
   const pool = [...videos, ...SHOWCASE];
   const tiles: ({ v: Video } | { f: string })[] = [];
-  for (let i = 0; i < 12; i++) tiles.push(pool[i] ? { v: pool[i] } : { f: FORMATS[i % FORMATS.length] });
+  for (let i = 0; i < 9; i++) tiles.push(pool[i] ? { v: pool[i] } : { f: FORMATS[i % FORMATS.length] });
   const cols = [0, 1, 2].map((c) => tiles.filter((_, i) => i % 3 === c));
   return (
     <div className="vwall" aria-hidden="true">
