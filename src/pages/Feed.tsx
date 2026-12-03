@@ -12,7 +12,7 @@ type Item = { kind: "house"; key: string } | { kind: "video"; v: Video };
 const reduced = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 export default function Feed() {
-  const { user, loading: authLoading } = useAuth();
+  const { user } = useAuth();
   const [videos, setVideos] = useState<Video[] | null>(null);
   const [owners, setOwners] = useState<Record<string, Profile>>({});
   const [likes, setLikes] = useState<Set<string>>(new Set());
@@ -76,7 +76,6 @@ export default function Feed() {
   }
 
 
-  if (authLoading) return <main id="main" className="feed" aria-busy="true" />; // decide which card opens only once we know who this is
   return (
     <main id="main" className="feed-wrap">
       <nav className="feed-top" aria-label="Sections">
@@ -150,13 +149,13 @@ function House({ k, active, signedIn, wall }: { k: string; active: boolean; sign
     <div className="house house--hello">
       <VideoWall videos={wall ?? []} active={active} />
       <div className="house__mark"><Mark size={72} draw={active} /></div>
-      <h1 className="house__title hello__title">Only proven creators get in.</h1>
-      <p className="house__sub hello__sub">Vetted means a real person reviews every creator's work, for creativity, reliability and results, before any brand can hire them.</p>
-      <p className="hello__global"><Icon name="explore" size={16} /> Built in Africa. For brands and creators everywhere.</p>
+      <h1 className="house__title hello__title">Creators brands can bank on.</h1>
+      <p className="house__sub hello__sub">Every creator is reviewed by a real person for creativity, reliability and results. No more guessing who'll deliver.</p>
+      <p className="hello__global"><Icon name="explore" size={16} /> Built in Africa. Booked everywhere.</p>
       <div className="who">
-        <button className="who__row" onClick={() => go("brief")}><Icon name="brands" size={22} /><span><b>I'm a brand or marketing lead</b><small>Send a brief. Get matched with proven creators in seconds.</small></span><Icon name="up" size={18} /></button>
-        <button className="who__row" onClick={() => go(signedIn ? "enter" : "signup", signedIn ? undefined : "creator")}><Icon name="star" size={22} /><span><b>I'm a creator</b><small>Apply with one video. Get selected, get booked.</small></span><Icon name="up" size={18} /></button>
-        <button className="who__row" onClick={() => go("earn")}><Icon name="earn" size={22} /><span><b>I want paid tasks</b><small>{EARN.name}: tasks from live campaigns, open to everyone.</small></span><Icon name="up" size={18} /></button>
+        <button className="who__row" onClick={() => go("brief")}><Icon name="brands" size={22} /><span><b>I run campaigns</b><small>Brief once. Get proven creators matched in seconds.</small></span><Icon name="up" size={18} /></button>
+        <button className="who__row" onClick={() => go(signedIn ? "enter" : "signup", signedIn ? undefined : "creator")}><Icon name="star" size={22} /><span><b>I create content</b><small>Get vetted. Get seen. Get booked.</small></span><Icon name="up" size={18} /></button>
+        <button className="who__row" onClick={() => go("earn")}><Icon name="earn" size={22} /><span><b>I want paid tasks</b><small>{EARN.name}: paid tasks from live campaigns. Start today.</small></span><Icon name="up" size={18} /></button>
       </div>
       <p className="hello__more"><Icon name="up" size={16} /> Swipe up to see creators' work</p>
     </div>
@@ -220,7 +219,15 @@ function TasksHouse({ active }: { active: boolean }) {
 /* Behind the welcome card: three slow columns of creator videos, playing silently.
    Real posts from vetted creators first; format tiles fill any gaps until there are enough. */
 // Real UGC shown until enough vetted creators have posted (files in public/showcase/).
-const SHOWCASE = ["04", "01", "09", "07", "11", "05", "02", "10", "08", "12", "06", "03", "13"].map((n) => ({ id: "showcase-" + n, playback_url: `${import.meta.env.BASE_URL}showcase/ugc-${n}.mp4`, caption: "", niches: [], kind: "post", status: "ready", owner_id: "", created_at: "" }) as Video);
+const SHOWCASE = ["04", "01", "09", "07", "11", "05", "02", "10", "08", "12", "06", "03", "13"].map((n) => ({ id: "showcase-" + n, playback_url: `${import.meta.env.BASE_URL}showcase/ugc-${n}.mp4`, thumbnail_url: `${import.meta.env.BASE_URL}showcase/ugc-${n}.jpg`, caption: "", niches: [], kind: "post", status: "ready", owner_id: "", created_at: "" }) as Video);
+
+/** A wall tile: plain MP4s start on their own straight away (poster first, so it's never blank); HLS posts use the player. */
+function WallClip({ v, active }: { v: Video; active: boolean }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  useEffect(() => { const el = ref.current; if (!el) return; el.muted = true; const p = el.play(); if (p) p.catch(() => {}); }, []);
+  if (v.playback_url && v.playback_url.includes(".m3u8")) return <Player v={v} active={active} muted fit="cover" />;
+  return <video ref={ref} src={v.playback_url ?? undefined} poster={v.thumbnail_url ?? undefined} muted autoPlay loop playsInline preload="auto" disablePictureInPicture />;
+}
 function VideoWall({ videos, active }: { videos: Video[]; active: boolean }) {
   const pool = [...videos, ...SHOWCASE];
   const tiles: ({ v: Video } | { f: string })[] = [];
@@ -232,7 +239,7 @@ function VideoWall({ videos, active }: { videos: Video[]; active: boolean }) {
         <div key={c} className={`vwall__col vwall__col--${c}`}>
           {col.map((t, i) => (
             <div key={i} className="vwall__tile">
-              {"v" in t ? <Player v={t.v} active={active} muted fit="cover" /> : <div className="vwall__fmt"><span className="vwall__play" /><b>{t.f}</b></div>}
+              {"v" in t ? <WallClip v={t.v} active={active} /> : <div className="vwall__fmt"><span className="vwall__play" /><b>{t.f}</b></div>}
             </div>
           ))}
         </div>
