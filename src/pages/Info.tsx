@@ -69,7 +69,7 @@ const DIFFERENT: [string, string][] = [
 const STEPS: [string, string][] = [
   ["Enter a Drop", "Creators apply in Drops with one entry video: a creative video portfolio, made just for Vetta in their most creative way. Any length, any style. No PDFs, no decks. If they make it, their entry premieres on Vetta."],
   ["Reviewed on three things", "Craft: can they shoot, edit and hook in seconds. Creativity: an idea we haven't seen before. Proof: results, reliability and brands they've delivered for. New creators with no brand work yet can still get in on craft and creativity."],
-  ["Trained before the first brief", "Selected creators go through Vetta training on briefs, hooks, usage rights and results."],
+  ["Trained before the first brief", "Vetted creators go through Vetta training on briefs, hooks, usage rights and results."],
   ["Stay vetted by delivering", "Every brief adds to a creator's scorecard. Missed deadlines and off-brief work cost them the badge."],
 ];
 

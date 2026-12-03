@@ -165,7 +165,7 @@ function House({ k, active, signedIn, wall }: { k: string; active: boolean; sign
       <div className="orbs" aria-hidden="true"><span /><span /><span /></div>
       <div className="house__mark"><Mark size={96} draw={active} /></div>
       <h2 className="house__title">Get vetted.</h2>
-      <p className="house__sub">{config.drop} is open. One video, made your way. Selected creators get a public profile brands hire from.</p>
+      <p className="house__sub">{config.drop} is open. One video, made your way. Vetted creators get a public profile brands hire from.</p>
       <div className="house__count"><span className="live" /> Closes in <Countdown to={config.entriesClose} /></div>
       <div className="house__ctas">{signedIn
         ? <button className="btn btn--white" onClick={() => go("enter")}>Enter {config.drop}</button>
