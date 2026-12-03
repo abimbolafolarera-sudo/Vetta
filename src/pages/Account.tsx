@@ -36,7 +36,7 @@ function ReviewCard({ me }: { me: Profile }) {
   return (
     <section className="page review card" aria-label="Your Drop review">
       <div className="sec-row"><h2 className="h3" style={{ margin: 0 }}>Your {config.drop} entry is in review</h2><span className="tag tag--brand">{done} of {steps.length} done</span></div>
-      <p className="muted small">Every entry is reviewed by a person. We'll get back to you in your <A page="inbox">Vetta inbox</A> and by email. The class is revealed on {formatDate(config.classAnnounced)}. Until then, a complete profile helps your review.</p>
+      <p className="muted small">Every entry is reviewed by a person. We'll get back to you in your <A page="inbox">Vetta inbox</A> and by email. Results are out on {formatDate(config.classAnnounced)}. Until then, a complete profile helps your review.</p>
       <ul className="checklist">{steps.map(([ok, page, label], i) => (
         <li key={i} className={ok ? "is-done" : ""}><Icon name={ok ? "check" : "plus"} size={16} />{ok ? <span>{label}</span> : <A page={page}>{label}</A>}</li>
       ))}</ul>

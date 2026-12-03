@@ -96,7 +96,7 @@ export function Enter() {
           <p className="muted">Meanwhile, you can earn from paid gigs.</p>
           <div className="row-btns"><A page="earn" className="btn btn--brand">{EARN.name}</A><A page="u" arg={user.handle} className="btn btn--soft">My profile</A></div>
         </> : <>
-          <p className="muted">Every entry is reviewed by a person. We'll get back to you in your Vetta inbox and by email, and the class is revealed on {formatDate(config.classAnnounced)}.</p>
+          <p className="muted">Every entry is reviewed by a person. We'll get back to you in your Vetta inbox and by email, and results are out on {formatDate(config.classAnnounced)}.</p>
           <h2 className="h3" style={{ marginTop: 18 }}>While you wait, these all count in your review</h2>
           <ol className="wait-list">
             <li><A page="settings">Finish your profile</A>: photo, bio and rates.</li>
@@ -198,7 +198,7 @@ function EntryForm({ uid, name }: { uid: string; name: string }) {
       <div className="card status-card">
         <Mark size={64} draw />
         <h1 className="h2">You're in the running{first ? `, ${first}` : ""}.</h1>
-        <p className="muted">We've got your {config.drop} entry. Every entry is reviewed by a person. We'll get back to you in your Vetta inbox and by email, and the class is revealed on {formatDate(config.classAnnounced)}.</p>
+        <p className="muted">We've got your {config.drop} entry. Every entry is reviewed by a person. We'll get back to you in your Vetta inbox and by email, and results are out on {formatDate(config.classAnnounced)}.</p>
         <h2 className="h3" style={{ marginTop: 18 }}>While you wait, these all count in your review</h2>
         <ol className="wait-list">
           <li><A page="settings">Finish your profile</A>: photo, bio, rates and creator category.</li>

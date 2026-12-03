@@ -48,7 +48,7 @@ export default function Explore({ niche }: { niche?: string }) {
         {!creators && <Loading />}
         {creators && creators.length === 0 && (
           <div className="empty-state">
-            <p className="muted">{q || place || mode || tier ? "No creators match those filters yet." : `The first class is revealed on ${formatDate(config.classAnnounced)}.`}</p>
+            <p className="muted">{q || place || mode || tier ? "No creators match those filters yet." : `The first selected creators appear here on ${formatDate(config.classAnnounced)}.`}</p>
             {!q && <A page="enter" className="btn btn--brand">Enter {config.drop}</A>}
           </div>
         )}
